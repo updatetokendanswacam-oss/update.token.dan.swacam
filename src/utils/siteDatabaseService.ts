@@ -1,6 +1,7 @@
 /**
  * Service to fetch, cache, and search the official master site database
- * from Google Sheets ID: 1KFQ8WY4NNFAnPuzMYwKnJW9GyvmuPYFfLyk2u8If5AU
+ * from Google Sheets (Primary: 1p2v9lLTVum1oBA6w8UqvCY8Rqg39bVfHC3Mp5Q6WLwU,
+ * Fallback: 1KFQ8WY4NNFAnPuzMYwKnJW9GyvmuPYFfLyk2u8If5AU)
  */
 
 export interface DatabaseSite {
@@ -20,10 +21,25 @@ const PRIMARY_SHEET_URL =
 const FALLBACK_SHEET_URL =
   'https://docs.google.com/spreadsheets/d/1KFQ8WY4NNFAnPuzMYwKnJW9GyvmuPYFfLyk2u8If5AU/export?format=csv';
 
-const LOCAL_STORAGE_CACHE_KEY = 'depotel_master_site_database_v2';
+const LOCAL_STORAGE_CACHE_KEY = 'depotel_master_site_database_v3';
 
 let inMemorySiteDatabase: DatabaseSite[] | null = null;
 let fetchPromise: Promise<DatabaseSite[]> | null = null;
+
+/**
+ * Ensures siteName contains ONLY the site name without a duplicated leading Site ID prefix
+ * (e.g., "BKS010_JATIBENING" -> "JATIBENING", "JKT781-TanahKoja" -> "TanahKoja")
+ */
+export function extractPureSiteName(siteId: string, rawSiteName: string): string {
+  const cleanName = (rawSiteName || '').trim();
+  const cleanId = (siteId || '').trim();
+  if (!cleanName || !cleanId) return cleanName;
+
+  const escapedId = cleanId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const prefixRegex = new RegExp(`^${escapedId}\\s*[_\\-:\\s]+\\s*`, 'i');
+  const stripped = cleanName.replace(prefixRegex, '').trim();
+  return stripped || cleanName;
+}
 
 /**
  * Robust CSV line parser supporting quoted fields and embedded commas
@@ -53,12 +69,33 @@ function parseCSVLine(text: string): string[] {
   return result;
 }
 
+function cleanCell(value?: string): string {
+  return (value || '').replace(/^"+|"+$/g, '').trim();
+}
+
 function parseCSVToSites(csvText: string): DatabaseSite[] {
   if (!csvText || csvText.includes('<!DOCTYPE html>') || csvText.includes('Sign in to your Google Account')) {
     return [];
   }
 
-  const lines = csvText.split('\n');
+  const lines = csvText.split(/\r?\n/);
+  if (lines.length < 2) return [];
+
+  // Detect column indices dynamically from header row
+  const headerCols = parseCSVLine(lines[0]).map((h) => cleanCell(h).toLowerCase());
+  const findCol = (patterns: string[], fallback: number): number => {
+    const idx = headerCols.findIndex((h) => patterns.some((p) => h === p || h.includes(p)));
+    return idx !== -1 ? idx : fallback;
+  };
+
+  const nameIdx = findCol(['nama site', 'site name', 'sitename', 'site_name'], 0);
+  const idIdx = findCol(['site id', 'siteid', 'site_id', 'id site'], 1);
+  const ownerIdx = findCol(['site owner', 'owner', 'tower provider'], 2);
+  const cityIdx = findCol(['city', 'kota', 'kabupaten'], 4);
+  const clusterIdx = findCol(['cluster'], 8);
+  const subdistrictIdx = findCol(['subdistrict', 'kecamatan'], 9);
+  const villageIdx = findCol(['village', 'kelurahan', 'desa'], 10);
+
   const sites: DatabaseSite[] = [];
   const seenKeys = new Set<string>();
 
@@ -68,14 +105,13 @@ function parseCSVToSites(csvText: string): DatabaseSite[] {
     if (!line) continue;
 
     const cols = parseCSVLine(line);
-    const rawName = cols[0]?.replace(/^"+|"+$/g, '').trim() || '';
-    const rawId = cols[1]?.replace(/^"+|"+$/g, '').trim().toUpperCase() || '';
-    const rawMeter = cols[3]?.replace(/^"+|"+$/g, '').trim() || cols[7]?.replace(/^"+|"+$/g, '').trim() || '';
+    const rawName = cleanCell(cols[nameIdx]);
+    const rawId = cleanCell(cols[idIdx]).toUpperCase();
 
     if (!rawName && !rawId) continue;
 
     const siteId = rawId || rawName.toUpperCase();
-    const siteName = rawName || rawId;
+    const siteName = extractPureSiteName(siteId, rawName || rawId);
 
     const uniqueKey = `${siteId}___${siteName}`;
     if (seenKeys.has(uniqueKey)) continue;
@@ -84,12 +120,11 @@ function parseCSVToSites(csvText: string): DatabaseSite[] {
     sites.push({
       siteId,
       siteName,
-      meterId: rawMeter !== '-' ? rawMeter : undefined,
-      siteOwner: cols[2]?.replace(/^"+|"+$/g, '').trim(),
-      city: cols[4]?.replace(/^"+|"+$/g, '').trim(),
-      cluster: cols[8]?.replace(/^"+|"+$/g, '').trim(),
-      subdistrict: cols[9]?.replace(/^"+|"+$/g, '').trim(),
-      village: cols[10]?.replace(/^"+|"+$/g, '').trim(),
+      siteOwner: cleanCell(cols[ownerIdx]) || undefined,
+      city: cleanCell(cols[cityIdx]) || undefined,
+      cluster: cleanCell(cols[clusterIdx]) || undefined,
+      subdistrict: cleanCell(cols[subdistrictIdx]) || undefined,
+      village: cleanCell(cols[villageIdx]) || undefined,
     });
   }
 
@@ -210,38 +245,41 @@ async function refreshSiteDatabaseInBackground(): Promise<void> {
 }
 
 /**
- * Fast search helper for Site ID & Site Name autocomplete
+ * Fast, complete search helper for Site ID & Site Name autocomplete.
+ * Scans the entire master database without premature truncation so every matching site appears.
  */
-export function searchMasterSites(database: DatabaseSite[], query: string, limit = 25): DatabaseSite[] {
-  if (!query || !query.trim()) {
-    return database.slice(0, 15);
+export function searchMasterSites(database: DatabaseSite[], query: string, limit?: number): DatabaseSite[] {
+  const q = (query || '').trim().toLowerCase();
+  if (!q) {
+    return limit && limit > 0 ? database.slice(0, limit) : database;
   }
-
-  const q = query.trim().toLowerCase();
 
   const exactId: DatabaseSite[] = [];
   const prefixId: DatabaseSite[] = [];
-  const containsIdOrName: DatabaseSite[] = [];
+  const containsId: DatabaseSite[] = [];
+  const prefixName: DatabaseSite[] = [];
+  const containsNameOrMeta: DatabaseSite[] = [];
 
   for (const site of database) {
     const sId = site.siteId.toLowerCase();
     const sName = site.siteName.toLowerCase();
-    const mId = (site.meterId || '').toLowerCase();
     const sub = (site.subdistrict || '').toLowerCase();
     const vil = (site.village || '').toLowerCase();
 
-    if (sId === q || sName === q || mId === q) {
+    if (sId === q) {
       exactId.push(site);
-    } else if (sId.startsWith(q) || sName.startsWith(q) || mId.startsWith(q)) {
+    } else if (sId.startsWith(q)) {
       prefixId.push(site);
-    } else if (sId.includes(q) || sName.includes(q) || mId.includes(q) || sub.includes(q) || vil.includes(q)) {
-      containsIdOrName.push(site);
-    }
-
-    if (exactId.length + prefixId.length + containsIdOrName.length >= limit * 2) {
-      break;
+    } else if (sId.includes(q)) {
+      containsId.push(site);
+    } else if (sName.startsWith(q)) {
+      prefixName.push(site);
+    } else if (sName.includes(q) || sub.includes(q) || vil.includes(q)) {
+      containsNameOrMeta.push(site);
     }
   }
 
-  return [...exactId, ...prefixId, ...containsIdOrName].slice(0, limit);
+  const combined = [...exactId, ...prefixId, ...containsId, ...prefixName, ...containsNameOrMeta];
+  return limit && limit > 0 ? combined.slice(0, limit) : combined;
 }
+

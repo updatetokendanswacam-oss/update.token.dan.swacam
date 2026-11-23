@@ -1,12 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, PlusCircle, Building2, Hash, Search, Database, Check, Sparkles } from 'lucide-react';
 import { SiteItem } from '../types';
-import { getMasterSiteDatabase, searchMasterSites, DatabaseSite } from '../utils/siteDatabaseService';
+import {
+  getMasterSiteDatabase,
+  searchMasterSites,
+  extractPureSiteName,
+  DatabaseSite,
+} from '../utils/siteDatabaseService';
 
 interface AddSiteModalProps {
   onClose: () => void;
   onAddSite: (newSite: Omit<SiteItem, 'id'>) => void;
 }
+
+const INITIAL_VISIBLE_SUGGESTIONS = 80;
+const LOAD_MORE_STEP = 80;
 
 export const AddSiteModal: React.FC<AddSiteModalProps> = ({
   onClose,
@@ -21,10 +29,11 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
   const [isLoadingDatabase, setIsLoadingDatabase] = useState(true);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState<DatabaseSite[]>([]);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_SUGGESTIONS);
 
   const suggestionsRef = useRef<HTMLDivElement | null>(null);
 
-  // Load master site database from Google Sheet 1KFQ8WY4NNFAnPuzMYwKnJW9GyvmuPYFfLyk2u8If5AU
+  // Load master site database from Google Sheet
   useEffect(() => {
     let isMounted = true;
     getMasterSiteDatabase()
@@ -43,41 +52,59 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
     };
   }, []);
 
-  // Update suggestions whenever siteId or siteName changes
+  // If master database finishes loading after user already started typing Site ID, sync suggestions & exact match
+  useEffect(() => {
+    if (masterDatabase.length === 0 || !siteId.trim()) return;
+    const normalizedVal = siteId.trim().toUpperCase();
+    const exactMatch = masterDatabase.find(
+      (item) => item.siteId.toUpperCase() === normalizedVal
+    );
+    if (exactMatch && !siteName.trim()) {
+      setSiteName(extractPureSiteName(exactMatch.siteId, exactMatch.siteName));
+    }
+  }, [masterDatabase]);
+
+  // Update suggestions whenever Site ID is typed; show all matching sites and auto-fill pure Site Name on exact Site ID match without changing meterId
   const handleSiteIdChange = (val: string) => {
     setSiteId(val);
+    setVisibleCount(INITIAL_VISIBLE_SUGGESTIONS);
+
     if (masterDatabase.length > 0) {
-      const results = searchMasterSites(masterDatabase, val, 20);
+      const results = searchMasterSites(masterDatabase, val);
       setSuggestions(results);
       setShowSuggestions(results.length > 0);
+
+      const normalizedVal = val.trim().toUpperCase();
+      if (normalizedVal) {
+        const exactMatch = masterDatabase.find(
+          (item) => item.siteId.toUpperCase() === normalizedVal
+        );
+        if (exactMatch) {
+          setSiteName(extractPureSiteName(exactMatch.siteId, exactMatch.siteName));
+        }
+      }
     } else {
       setShowSuggestions(false);
     }
   };
 
-  const handleSiteNameChange = (val: string) => {
-    setSiteName(val);
-    if (masterDatabase.length > 0) {
-      const results = searchMasterSites(masterDatabase, val, 20);
-      setSuggestions(results);
-      setShowSuggestions(results.length > 0);
-    }
-  };
-
   const handleSelectSite = (item: DatabaseSite) => {
-    const formattedId = item.siteId.toUpperCase();
-    let formattedName = item.siteName;
-
-    if (item.siteId && item.siteName && !item.siteName.toUpperCase().includes(item.siteId)) {
-      formattedName = `${item.siteId}_${item.siteName}`;
-    }
+    const formattedId = item.siteId.trim().toUpperCase();
+    const pureSiteName = extractPureSiteName(formattedId, item.siteName);
 
     setSiteId(formattedId);
-    setSiteName(formattedName);
-    if (item.meterId) {
-      setMeterId(item.meterId);
-    }
+    setSiteName(pureSiteName);
+    // Do NOT modify meterId (No. ID Pelanggan / Meter tetap tidak berubah)
     setShowSuggestions(false);
+  };
+
+  const handleSuggestionsScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
+      if (visibleCount < suggestions.length) {
+        setVisibleCount((prev) => Math.min(prev + LOAD_MORE_STEP, suggestions.length));
+      }
+    }
   };
 
   // Close suggestions when clicking outside
@@ -98,9 +125,13 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
       return;
     }
 
-    const cleanSiteName = siteName.trim() || siteId.trim().toUpperCase();
-    const extractedCode = cleanSiteName.match(/^([A-Z0-9_-]{3,12})/i)?.[1]?.toUpperCase();
-    const cleanSiteId = siteId.trim().toUpperCase() || extractedCode || 'SITE';
+    const trimmedId = siteId.trim().toUpperCase();
+    const trimmedName = siteName.trim();
+    const extractedCode = trimmedName.match(/^([A-Z0-9_-]{3,12})/i)?.[1]?.toUpperCase();
+    const cleanSiteId = trimmedId || extractedCode || 'SITE';
+    const cleanSiteName = trimmedName
+      ? extractPureSiteName(cleanSiteId, trimmedName)
+      : cleanSiteId;
 
     onAddSite({
       meterId: meterId.trim(),
@@ -112,6 +143,8 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
     });
     onClose();
   };
+
+  const visibleSuggestions = suggestions.slice(0, visibleCount);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
@@ -186,8 +219,9 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
                 onChange={(e) => handleSiteIdChange(e.target.value)}
                 onFocus={() => {
                   if (masterDatabase.length > 0) {
-                    const results = searchMasterSites(masterDatabase, siteId, 20);
+                    const results = searchMasterSites(masterDatabase, siteId);
                     setSuggestions(results);
+                    setVisibleCount(INITIAL_VISIBLE_SUGGESTIONS);
                     setShowSuggestions(results.length > 0);
                   }
                 }}
@@ -199,21 +233,24 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
 
             {/* Suggestions Dropdown Box */}
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-white rounded-2xl border border-blue-200 shadow-2xl z-50 max-h-56 overflow-y-auto divide-y divide-slate-100 animate-in fade-in">
-                <div className="px-3 py-1.5 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between sticky top-0 border-b border-slate-100">
-                  <span>Hasil Master Database ({suggestions.length} site):</span>
-                  <span className="text-emerald-700">Google Sheet 2.380+ Site</span>
+              <div
+                onScroll={handleSuggestionsScroll}
+                className="absolute left-0 right-0 top-full mt-1 bg-white rounded-2xl border border-blue-200 shadow-2xl z-50 max-h-60 overflow-y-auto divide-y divide-slate-100 animate-in fade-in"
+              >
+                <div className="px-3 py-1.5 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between sticky top-0 border-b border-slate-100 z-10">
+                  <span>Hasil Master Database ({suggestions.length.toLocaleString('id-ID')} site):</span>
+                  <span className="text-emerald-700">Master DB Site</span>
                 </div>
 
-                {suggestions.map((item, idx) => (
+                {visibleSuggestions.map((item, idx) => (
                   <div
                     key={`${item.siteId}-${idx}`}
                     onClick={() => handleSelectSite(item)}
-                    className="p-2.5 hover:bg-blue-50/80 transition cursor-pointer flex items-center justify-between gap-2"
+                    className="p-2.5 hover:bg-blue-50/80 transition cursor-pointer flex items-center justify-between gap-2 group"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono font-bold text-xs">
+                        <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono font-bold text-xs shrink-0">
                           {item.siteId}
                         </span>
                         <span className="font-bold text-slate-900 text-xs truncate">
@@ -229,6 +266,16 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
                     <Check className="w-4 h-4 text-blue-600 shrink-0 opacity-0 group-hover:opacity-100" />
                   </div>
                 ))}
+
+                {visibleCount < suggestions.length && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => Math.min(prev + LOAD_MORE_STEP, suggestions.length))}
+                    className="w-full py-2 text-center text-xs font-bold text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                  >
+                    Tampilkan lebih banyak ({visibleCount.toLocaleString('id-ID')} / {suggestions.length.toLocaleString('id-ID')} site)
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -240,8 +287,8 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
             <textarea
               rows={3}
               value={siteName}
-              onChange={(e) => handleSiteNameChange(e.target.value)}
-              placeholder="Contoh: JKT781-TanahKoja1TBG-MACRO atau JKT727_JLRayaTiparCakungDMT-MACRO (Juned)"
+              onChange={(e) => setSiteName(e.target.value)}
+              placeholder="Contoh: JATIBENING atau TanahKoja1TBG-MACRO"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-600 transition"
               required
             />
@@ -268,4 +315,5 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
     </div>
   );
 };
+
 
