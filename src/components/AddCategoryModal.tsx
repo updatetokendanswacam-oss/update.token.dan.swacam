@@ -63,7 +63,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   const [customTypeName, setCustomTypeName] = useState('');
   const [allowCamera, setAllowCamera] = useState(false);
   const [allowTokenInput, setAllowTokenInput] = useState(true);
-  const [templateSource, setTemplateSource] = useState<'token_31' | 'swacam_22' | 'manual_6' | 'neteco_48' | 'standby_team_6'>('token_31');
+  const [templateSource, setTemplateSource] = useState<'token_31' | 'swacam_22' | 'manual_6' | 'neteco_48' | 'neteco_naru' | 'standby_team_6'>('token_31');
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -86,7 +86,9 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
     } else if (templateSource === 'manual_6') {
       sourceCategory = existingCategories.find((c) => c.type === 'token_manual') || INITIAL_CATEGORIES.find((c) => c.type === 'token_manual');
     } else if (templateSource === 'neteco_48') {
-      sourceCategory = existingCategories.find((c) => c.type === 'neteco_unmon') || INITIAL_CATEGORIES.find((c) => c.type === 'neteco_unmon');
+      sourceCategory = existingCategories.find((c) => c.type === 'neteco_unmon' && !c.title.toUpperCase().includes('NARU')) || INITIAL_CATEGORIES.find((c) => c.type === 'neteco_unmon' && !c.title.toUpperCase().includes('NARU'));
+    } else if (templateSource === 'neteco_naru') {
+      sourceCategory = existingCategories.find((c) => c.title.toUpperCase().includes('NARU') || c.id === 'cat-neteco-naru') || INITIAL_CATEGORIES.find((c) => c.title.toUpperCase().includes('NARU') || c.id === 'cat-neteco-naru');
     } else if (templateSource === 'standby_team_6') {
       sourceCategory = existingCategories.find((c) => c.type === 'standby_team') || INITIAL_CATEGORIES.find((c) => c.type === 'standby_team');
     } else {
@@ -221,6 +223,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-600 transition bg-white font-medium"
             >
               <option value="neteco_48">List NETECO UNMON Eastern JABO (48 Site)</option>
+              <option value="neteco_naru">NETECO UNMONITOR POI NARU 2026</option>
               <option value="token_31">Pengisian Token Listrik SWFM – DEPOTEL (31 Site)</option>
               <option value="swacam_22">Update Swacam / Catat Meter – DEPOTEL (22 Site)</option>
               <option value="manual_6">Pengisian Token Listrik Manual – DEPOTEL (6 Site)</option>

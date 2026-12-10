@@ -362,6 +362,26 @@ export const INITIAL_CATEGORIES: UpdateCategory[] = [
     ]
   },
   {
+    id: 'cat-neteco-naru',
+    title: 'NETECO UNMONITOR POI NARU 2026',
+    period: 'Periode NARU 2026',
+    type: 'neteco_unmon',
+    allowCamera: true,
+    allowTokenInput: false,
+    sites: [
+      { id: 'naru-1', meterId: '', siteId: 'JKT781', siteName: 'JKT781-TanahKoja1TBG-MACRO (POI NARU)', checked: false, tokens: [], photos: [] },
+      { id: 'naru-2', meterId: '', siteId: 'JKT727', siteName: 'JKT727_JLRayaTiparCakungDMT-MACRO (POI NARU)', checked: false, tokens: [], photos: [] },
+      { id: 'naru-3', meterId: '', siteId: 'JKT206', siteName: 'JKT206_KOMODOHALIM_MACRO (POI NARU)', checked: false, tokens: [], photos: [] },
+      { id: 'naru-4', meterId: '', siteId: 'JKT650', siteName: 'JKT650_TELKOMJTNGRA_MACRO_IBC (POI NARU)', checked: false, tokens: [], photos: [] },
+      { id: 'naru-5', meterId: '', siteId: 'JTX201', siteName: 'JTX201M41_MallbassurarpctINDOOR (POI NARU)', checked: false, tokens: [], photos: [] },
+      { id: 'naru-6', meterId: '', siteId: 'JKT632', siteName: 'JKT632M41_Rajiman2 (POI NARU)', checked: false, tokens: [], photos: [] },
+      { id: 'naru-7', meterId: '', siteId: 'JTX147', siteName: 'JTX147_SukurKlenderDMT-MACRO (POI NARU)', checked: false, tokens: [], photos: [] },
+      { id: 'naru-8', meterId: '', siteId: 'DPK395', siteName: 'DPK395_BatalyonKavaleri1TBG-MACRO (POI NARU)', checked: false, tokens: [], photos: [] },
+      { id: 'naru-9', meterId: '', siteId: 'JKT037', siteName: 'JKT037M41_Rajiman (POI NARU)', checked: false, tokens: [], photos: [] },
+      { id: 'naru-10', meterId: '', siteId: 'JKT808', siteName: 'JKT808-PISANGANBARUUTARA-MCME (POI NARU)', checked: false, tokens: [], photos: [] }
+    ]
+  },
+  {
     id: 'cat-standby-team-jaktim',
     title: 'JADWAL STANDBY TEAM MBP *DEPOTEL* INNER JAKTIM 29-10-2026',
     period: '29-10-2026',
