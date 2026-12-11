@@ -274,29 +274,101 @@ export async function listFilesInFolder(
   }
 }
 
-// Automatically append submitted photo and site data to Google Spreadsheet with full audit logging
+// Automatically append submitted photo and site data to Google Spreadsheet with deduplication, offline queue, and viewable images
+const SUBMITTED_IDS_KEY = 'depotel_submitted_photo_ids_v1';
+const OFFLINE_QUEUE_KEY = 'depotel_offline_sheets_queue_v1';
+
+function getSubmittedIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(SUBMITTED_IDS_KEY);
+    return raw ? new Set(JSON.parse(raw)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function markSubmittedId(id: string) {
+  try {
+    const set = getSubmittedIds();
+    set.add(id);
+    localStorage.setItem(SUBMITTED_IDS_KEY, JSON.stringify([...set]));
+  } catch {}
+}
+
+function getOfflineQueue(): PhotoRecord[] {
+  try {
+    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOfflineQueue(queue: PhotoRecord[]) {
+  try {
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
+  } catch {}
+}
+
 export async function appendPhotoToSpreadsheet(photo: PhotoRecord, token?: string): Promise<boolean> {
+  if (!photo || !photo.id) return false;
+
+  // 1. Deduplication check
+  const submittedIds = getSubmittedIds();
+  if (submittedIds.has(photo.id)) {
+    console.log('[Google Sheets Sync] Skipped: Photo ID already submitted to spreadsheet (Deduplication active).', photo.id);
+    return true;
+  }
+
   const activeToken = token || cachedAccessToken;
+  const photoUrl = photo.storageUrl || photo.dataUrl || '';
+
+  // 2. Map category requirements
+  let categoryName = 'DEPOTEL GROUP - TOKEN MANUAL';
+  const lowerCat = `${photo.categoryTitle || ''} ${photo.categoryType || ''}`.toLowerCase();
+  if (lowerCat.includes('swacam') || lowerCat.includes('catat') || lowerCat.includes('meter')) {
+    categoryName = 'DEPOTEL GROUP - SWACAM';
+  }
+
+  // 3. Parse Latitude & Longitude from Geotag
+  let lat = '';
+  let lon = '';
+  if (photo.geotag) {
+    const match = photo.geotag.match(/([-+]?\d{1,2}\.\d+)[,\s]+([-+]?\d{1,3}\.\d+)/);
+    if (match) {
+      lat = match[1];
+      lon = match[2];
+    }
+  }
+
+  // Row columns: Timestamp, Nama User, Site ID, Nama Site, Nomor Meter, Kategori, Alamat Lengkap, Latitude, Longitude, Link Foto, Formula Gambar
+  const imageFormula = photoUrl.startsWith('http') ? `=IMAGE("${photoUrl}")` : photoUrl;
+  const rowValues = [
+    photo.timestamp || new Date().toISOString(),
+    photo.capturedBy || 'Petugas',
+    photo.siteId || '',
+    photo.siteName || '',
+    photo.meterId || '',
+    categoryName,
+    photo.geotag || '-',
+    lat || '-',
+    lon || '-',
+    photoUrl,
+    imageFormula
+  ];
+
   if (!activeToken) {
-    console.warn('[Google Sheets Audit] SKIPPED: Google OAuth access token is null/missing. User must sign in with Google Drive via the app integration first.');
+    console.warn('[Google Sheets Sync] Offline/No active Google OAuth token. Adding to offline retry queue.');
+    const queue = getOfflineQueue();
+    if (!queue.some((p) => p.id === photo.id)) {
+      queue.push(photo);
+      saveOfflineQueue(queue);
+    }
     return false;
   }
 
   try {
-    const rowValues = [
-      photo.timestamp || new Date().toISOString(),
-      photo.capturedBy || 'Petugas',
-      photo.siteId || '',
-      photo.siteName || '',
-      photo.meterId || '',
-      photo.categoryTitle || photo.categoryType || '',
-      photo.geotag || '',
-      photo.storageUrl || photo.dataUrl || ''
-    ];
-
-    const url = `https://sheets.googleapis.com/v4/spreadsheets/${TARGET_SPREADSHEET_ID}/values/A:H:append?valueInputOption=USER_ENTERED`;
-    console.log('[Google Sheets Audit] Sending append request to Spreadsheet ID:', TARGET_SPREADSHEET_ID);
-
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${TARGET_SPREADSHEET_ID}/values/A:K:append?valueInputOption=USER_ENTERED`;
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -304,7 +376,7 @@ export async function appendPhotoToSpreadsheet(photo: PhotoRecord, token?: strin
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        range: 'A:H',
+        range: 'A:K',
         majorDimension: 'ROWS',
         values: [rowValues],
       }),
@@ -312,17 +384,47 @@ export async function appendPhotoToSpreadsheet(photo: PhotoRecord, token?: strin
 
     if (!res.ok) {
       const errText = await res.text();
-      console.error(`[Google Sheets Audit] ERROR HTTP ${res.status}:`, errText);
+      console.error(`[Google Sheets Sync] ERROR HTTP ${res.status}:`, errText);
+      // Queue for retry
+      const queue = getOfflineQueue();
+      if (!queue.some((p) => p.id === photo.id)) {
+        queue.push(photo);
+        saveOfflineQueue(queue);
+      }
       return false;
     }
 
-    const resultData = await res.json();
-    console.log('[Google Sheets Audit] SUCCESS! Data appended to Google Spreadsheet:', resultData);
+    markSubmittedId(photo.id);
+    console.log('[Google Sheets Sync] SUCCESS! Data & photo view formula appended to spreadsheet for photo:', photo.id);
+
+    // Process any offline queue items
+    processOfflineQueue(activeToken);
+
     return true;
   } catch (err) {
-    console.error('[Google Sheets Audit] EXCEPTION during spreadsheet append:', err);
+    console.error('[Google Sheets Sync] EXCEPTION during spreadsheet append:', err);
+    const queue = getOfflineQueue();
+    if (!queue.some((p) => p.id === photo.id)) {
+      queue.push(photo);
+      saveOfflineQueue(queue);
+    }
     return false;
   }
 }
+
+async function processOfflineQueue(token: string) {
+  const queue = getOfflineQueue();
+  if (queue.length === 0) return;
+
+  const remaining: PhotoRecord[] = [];
+  for (const photo of queue) {
+    const success = await appendPhotoToSpreadsheet(photo, token);
+    if (!success) {
+      remaining.push(photo);
+    }
+  }
+  saveOfflineQueue(remaining);
+}
+
 
 
