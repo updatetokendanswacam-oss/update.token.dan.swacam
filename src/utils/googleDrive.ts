@@ -8,16 +8,19 @@ import {
   signOut
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { PhotoRecord } from '../types';
 
 // Ensure Firebase is initialized only once
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
 export const TARGET_DRIVE_ID = '10SRjggSklTu7YbiArs3K-Pfl3macje542DA38xmJjkM';
+export const TARGET_SPREADSHEET_ID = '1p2v9lLTVum1oBA6w8UqvCY8Rqg39bVfHC3Mp5Q6WLwU';
 
 export const SCOPES = [
   'https://www.googleapis.com/auth/drive.readonly',
   'https://www.googleapis.com/auth/drive.file',
+  'https://www.googleapis.com/auth/spreadsheets',
 ];
 
 const provider = new GoogleAuthProvider();
@@ -268,4 +271,47 @@ export async function listFilesInFolder(
     return [];
   }
 }
+
+// Automatically append submitted photo and site data to Google Spreadsheet
+export async function appendPhotoToSpreadsheet(photo: PhotoRecord, token?: string): Promise<boolean> {
+  const activeToken = token || cachedAccessToken;
+  if (!activeToken) {
+    return false;
+  }
+
+  try {
+    const rowValues = [
+      photo.timestamp || new Date().toISOString(),
+      photo.capturedBy || 'Petugas',
+      photo.siteId || '',
+      photo.siteName || '',
+      photo.meterId || '',
+      photo.categoryTitle || photo.categoryType || '',
+      photo.geotag || '',
+      photo.storageUrl || photo.dataUrl || ''
+    ];
+
+    const res = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${TARGET_SPREADSHEET_ID}/values/A:H:append?valueInputOption=USER_ENTERED`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${activeToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          range: 'A:H',
+          majorDimension: 'ROWS',
+          values: [rowValues],
+        }),
+      }
+    );
+
+    return res.ok;
+  } catch (err) {
+    console.warn('Google Sheets append notice:', err);
+    return false;
+  }
+}
+
 

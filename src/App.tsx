@@ -44,6 +44,7 @@ import {
 } from './utils/firestoreService';
 import { INITIAL_CATEGORIES, INITIAL_USERS } from './utils/initialData';
 import { savePhotoToPhoneGallery } from './utils/galleryService';
+import { appendPhotoToSpreadsheet } from './utils/googleDrive';
 import { syncManager } from './utils/syncManager';
 import { cachePhotoUrl } from './utils/photoCache';
 import { Header } from './components/Header';
@@ -1152,6 +1153,9 @@ export default function App() {
       showToast('Gagal mengunggah foto ke database cloud. Silakan periksa koneksi internet Anda.');
       throw lastError || new Error('Gagal mengunggah foto ke database cloud.');
     }
+
+    // Automatically append submission data and photo link to Google Spreadsheet
+    appendPhotoToSpreadsheet(savedPhoto).catch((e) => console.warn('Google Sheets sync notice:', e));
 
     // Update with permanent storageUrl once write completes
     const finalSavedPhoto = savedPhoto;
