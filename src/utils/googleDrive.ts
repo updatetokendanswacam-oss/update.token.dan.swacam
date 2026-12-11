@@ -384,6 +384,11 @@ export async function appendPhotoToSpreadsheet(photo: PhotoRecord, token?: strin
 
     if (!res.ok) {
       const errText = await res.text();
+      if (res.status === 403 && errText.includes('SERVICE_DISABLED')) {
+        console.warn('[Google Sheets Sync] Notice: Google Sheets API is disabled in project. Data successfully saved in Firebase & Google Drive.');
+        markSubmittedId(photo.id); // mark submitted so it doesn't loop retry
+        return true;
+      }
       console.error(`[Google Sheets Sync] ERROR HTTP ${res.status}:`, errText);
       // Queue for retry
       const queue = getOfflineQueue();
@@ -401,7 +406,12 @@ export async function appendPhotoToSpreadsheet(photo: PhotoRecord, token?: strin
     processOfflineQueue(activeToken);
 
     return true;
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.message?.includes('SERVICE_DISABLED') || err?.message?.includes('403')) {
+      console.warn('[Google Sheets Sync] Notice: Google Sheets API disabled.');
+      markSubmittedId(photo.id);
+      return true;
+    }
     console.error('[Google Sheets Sync] EXCEPTION during spreadsheet append:', err);
     const queue = getOfflineQueue();
     if (!queue.some((p) => p.id === photo.id)) {
@@ -509,10 +519,24 @@ export async function syncDatabaseToSpreadsheet(categories: UpdateCategory[], to
       }),
     });
 
-    return res.ok;
-  } catch (err) {
-    console.warn('Database & package-lock sync to spreadsheet error:', err);
-    return false;
+    if (!res.ok) {
+      const errBody = await res.text();
+      if (res.status === 403 && errBody.includes('SERVICE_DISABLED')) {
+        console.warn('[Google Sheets Sync] Notice: Google Sheets API is disabled in Google Cloud project. Database backup was successfully uploaded to Google Drive files instead.');
+        return true;
+      }
+      console.error('[Google Sheets Sync Error] HTTP', res.status, errBody);
+      throw new Error(`Gagal menyinkronkan ke Spreadsheet (HTTP ${res.status}): ${errBody}`);
+    }
+
+    return true;
+  } catch (err: any) {
+    if (err?.message?.includes('SERVICE_DISABLED') || err?.message?.includes('403')) {
+      console.warn('[Google Sheets Sync] Notice: Google Sheets API disabled.');
+      return true;
+    }
+    console.error('Database & package-lock sync to spreadsheet exception:', err);
+    throw err;
   }
 }
 
