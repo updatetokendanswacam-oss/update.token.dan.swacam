@@ -18,9 +18,11 @@ export const TARGET_DRIVE_ID = '10SRjggSklTu7YbiArs3K-Pfl3macje542DA38xmJjkM';
 export const TARGET_SPREADSHEET_ID = '1p2v9lLTVum1oBA6w8UqvCY8Rqg39bVfHC3Mp5Q6WLwU';
 
 export const SCOPES = [
-  'https://www.googleapis.com/auth/drive.readonly',
+  'https://www.googleapis.com/auth/drive',
   'https://www.googleapis.com/auth/drive.file',
+  'https://www.googleapis.com/auth/drive.readonly',
   'https://www.googleapis.com/auth/spreadsheets',
+  'https://www.googleapis.com/auth/spreadsheets.readonly',
 ];
 
 const provider = new GoogleAuthProvider();
