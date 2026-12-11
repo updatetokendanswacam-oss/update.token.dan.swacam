@@ -189,19 +189,20 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
       const jsonFileName = `DEPOTEL_SEMUA_DATA_${nowStr}_${timestamp}.json`;
       const jsonContent = JSON.stringify(fullBackupPayload, null, 2);
 
-      // 2. Generate full comprehensive CSV Table for all categories & sites
+      // 2. Generate CSV Table matching exact spreadsheet headers (NO, TANGGAL, JAM, NAMA USER, NAMA SITE, KATEGORI, ALAMAT LENGKAP, LATITUDE, LONGITUDE, FOTO DOKUME, LINK GOOGLE I, STATUS)
       const csvHeaders = [
-        'No',
-        'Kategori',
-        'Periode',
-        'Site ID',
-        'Nama Site',
-        'ID Pelanggan / Meter',
-        'Status Ceklis',
-        'Nomor Token',
-        'Jumlah Foto',
-        'Terakhir Diperbarui',
-        'Petugas Lapangan',
+        'NO',
+        'TANGGAL',
+        'JAM',
+        'NAMA USER',
+        'NAMA SITE',
+        'KATEGORI',
+        'ALAMAT LENGKAP',
+        'LATITUDE',
+        'LONGITUDE',
+        'FOTO DOKUME',
+        'LINK GOOGLE I',
+        'STATUS',
       ];
 
       let rowNumber = 1;
@@ -209,32 +210,61 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
 
       categories.forEach((cat) => {
         cat.sites.forEach((site) => {
-          const statusText = site.checked ? 'SUDAH' : 'BELUM';
-          const tokensText = (site.tokens || []).join('; ');
-          const photosCount = (site.photos || []).length;
-          const updatedDate = site.updatedAt ? new Date(site.updatedAt).toLocaleString('id-ID') : '-';
-          const updatedPerson = site.updatedBy || '-';
+          const updatedDateObj = site.updatedAt ? new Date(site.updatedAt) : new Date();
+          const tanggalStr = updatedDateObj.toISOString().slice(0, 10);
+          const jamStr = updatedDateObj.toTimeString().slice(0, 8);
+          const namaUser = site.updatedBy || site.checkedBy || currentUser?.name || 'DEPOTEL Administrator';
+          const namaSite = `${site.siteName} (${site.siteId || ''}) - Meter: ${site.meterId || '-'}`;
+          const kategori = cat.title;
+          const firstPhotoRecord = site.photos && site.photos.length > 0 ? site.photos[0] : null;
+          const alamatLengkap = firstPhotoRecord?.geotag || '-';
+
+          let lat = '-';
+          let lon = '-';
+          if (firstPhotoRecord?.geotag) {
+            const match = firstPhotoRecord.geotag.match(/([-+]?\d{1,2}\.\d+)[,\s]+([-+]?\d{1,3}\.\d+)/);
+            if (match) {
+              lat = match[1];
+              lon = match[2];
+            }
+          }
+
+          const firstPhotoUrl = firstPhotoRecord ? (firstPhotoRecord.storageUrl || firstPhotoRecord.dataUrl || '') : '';
+          const fotoDokume = firstPhotoUrl ? firstPhotoUrl : '-';
+          const linkGoogle = firstPhotoRecord?.geotag ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(firstPhotoRecord.geotag)}` : '-';
+          const statusText = site.checked ? `SUDAH ${site.tokens && site.tokens.length > 0 ? `(Token: ${site.tokens.join(', ')})` : ''}` : 'BELUM';
 
           csvRows.push(
             [
               rowNumber++,
-              `"${cat.title.replace(/"/g, '""')}"`,
-              `"${cat.period.replace(/"/g, '""')}"`,
-              `"${site.siteId}"`,
-              `"${site.siteName.replace(/"/g, '""')}"`,
-              `"${site.meterId}"`,
-              `"${statusText}"`,
-              `"${tokensText.replace(/"/g, '""')}"`,
-              photosCount,
-              `"${updatedDate}"`,
-              `"${updatedPerson.replace(/"/g, '""')}"`,
+              `"${tanggalStr}"`,
+              `"${jamStr}"`,
+              `"${namaUser.replace(/"/g, '""')}"`,
+              `"${namaSite.replace(/"/g, '""')}"`,
+              `"${kategori.replace(/"/g, '""')}"`,
+              `"${alamatLengkap.replace(/"/g, '""')}"`,
+              `"${lat}"`,
+              `"${lon}"`,
+              `"${fotoDokume.replace(/"/g, '""')}"`,
+              `"${linkGoogle.replace(/"/g, '""')}"`,
+              `"${statusText.replace(/"/g, '""')}"`,
             ].join(',')
           );
         });
       });
 
-      const csvFileName = `DEPOTEL_REKAP_SEMUA_SITE_${nowStr}_${timestamp}.csv`;
+      const csvFileName = `DEPOTEL_SPREADSHEET_EXPORT_${nowStr}_${timestamp}.csv`;
       const csvContent = '\uFEFF' + [csvHeaders.join(','), ...csvRows].join('\n');
+
+      // Trigger automatic browser download of CSV file matching exact spreadsheet headers
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const urlBlob = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', urlBlob);
+      link.setAttribute('download', csvFileName);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
 
       // Upload JSON to target ID
       await uploadToDrive(
@@ -259,9 +289,9 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
 
       setShowConfirmTransfer(false);
       setTransferSuccess(
-        `Semua data (${categories.length} kategori, ${totalSitesCount} site) berhasil dipindahkan ke ID: ${TARGET_DRIVE_ID}`
+        `Semua data (${categories.length} kategori, ${totalSitesCount} site) berhasil disinkronkan ke Spreadsheet ID: ${TARGET_DRIVE_ID}`
       );
-      onShowToast(`Semua data berhasil dipindahkan ke Google Drive target`);
+      onShowToast(`Semua data berhasil dipindahkan ke Google Spreadsheet target`);
 
       // Refresh file explorer list
       await loadDriveTarget(accessToken);
