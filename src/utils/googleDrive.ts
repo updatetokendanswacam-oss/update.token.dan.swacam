@@ -426,7 +426,7 @@ async function processOfflineQueue(token: string) {
   saveOfflineQueue(remaining);
 }
 
-// Synchronize all database records (categories & sites) to TARGET_DRIVE_ID spreadsheet
+// Synchronize all database records (categories & sites) and package-lock/dependencies to TARGET_DRIVE_ID spreadsheet
 export async function syncDatabaseToSpreadsheet(categories: UpdateCategory[], token?: string): Promise<boolean> {
   const activeToken = token || cachedAccessToken;
   if (!activeToken) return false;
@@ -457,6 +457,44 @@ export async function syncDatabaseToSpreadsheet(categories: UpdateCategory[], to
       });
     });
 
+    // Append package / package-lock dependencies info section below
+    rows.push(['', '', '', '', '', '', '', '', '', '']);
+    rows.push(['--- PACKAGE-LOCK & DEPENDENCIES RECORDS ---', '', '', '', '', '', '', '', '', '']);
+    rows.push(['Package Name', 'Version / Constraint', 'Type', '', '', '', '', '', '', '']);
+    
+    const deps = {
+      "@google/genai": "^2.4.0",
+      "@tailwindcss/vite": "^4.3.3",
+      "@vitejs/plugin-react": "^6.1.1",
+      "dotenv": "^17.2.3",
+      "express": "^4.21.2",
+      "firebase": "^13.1.0",
+      "lucide-react": "^0.546.0",
+      "motion": "^12.23.24",
+      "react": "^19.0.1",
+      "react-dom": "^19.0.1",
+      "vite": "^8.3.0"
+    };
+    const devDeps = {
+      "@types/express": "^4.17.21",
+      "@types/node": "^22.14.0",
+      "@types/react": "^19.3.0",
+      "@types/react-dom": "^19.3.0",
+      "autoprefixer": "^10.4.21",
+      "esbuild": "^0.28.0",
+      "tailwindcss": "^4.3.3",
+      "tsx": "^4.21.0",
+      "typescript": "^7.0.2",
+      "vite-plugin-pwa": "^2.0.0"
+    };
+
+    Object.entries(deps).forEach(([pkg, ver]) => {
+      rows.push([pkg, ver, 'dependencies', '', '', '', '', '', '', '']);
+    });
+    Object.entries(devDeps).forEach(([pkg, ver]) => {
+      rows.push([pkg, ver, 'devDependencies', '', '', '', '', '', '', '']);
+    });
+
     const url = `https://sheets.googleapis.com/v4/spreadsheets/${TARGET_DRIVE_ID}/values/Sheet1!A1?valueInputOption=USER_ENTERED`;
     const res = await fetch(url, {
       method: 'PUT',
@@ -473,7 +511,7 @@ export async function syncDatabaseToSpreadsheet(categories: UpdateCategory[], to
 
     return res.ok;
   } catch (err) {
-    console.warn('Database sync to spreadsheet error:', err);
+    console.warn('Database & package-lock sync to spreadsheet error:', err);
     return false;
   }
 }
