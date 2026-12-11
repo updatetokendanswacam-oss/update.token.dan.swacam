@@ -272,10 +272,11 @@ export async function listFilesInFolder(
   }
 }
 
-// Automatically append submitted photo and site data to Google Spreadsheet
+// Automatically append submitted photo and site data to Google Spreadsheet with full audit logging
 export async function appendPhotoToSpreadsheet(photo: PhotoRecord, token?: string): Promise<boolean> {
   const activeToken = token || cachedAccessToken;
   if (!activeToken) {
+    console.warn('[Google Sheets Audit] SKIPPED: Google OAuth access token is null/missing. User must sign in with Google Drive via the app integration first.');
     return false;
   }
 
@@ -291,25 +292,33 @@ export async function appendPhotoToSpreadsheet(photo: PhotoRecord, token?: strin
       photo.storageUrl || photo.dataUrl || ''
     ];
 
-    const res = await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${TARGET_SPREADSHEET_ID}/values/A:H:append?valueInputOption=USER_ENTERED`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${activeToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          range: 'A:H',
-          majorDimension: 'ROWS',
-          values: [rowValues],
-        }),
-      }
-    );
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${TARGET_SPREADSHEET_ID}/values/A:H:append?valueInputOption=USER_ENTERED`;
+    console.log('[Google Sheets Audit] Sending append request to Spreadsheet ID:', TARGET_SPREADSHEET_ID);
 
-    return res.ok;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${activeToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        range: 'A:H',
+        majorDimension: 'ROWS',
+        values: [rowValues],
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error(`[Google Sheets Audit] ERROR HTTP ${res.status}:`, errText);
+      return false;
+    }
+
+    const resultData = await res.json();
+    console.log('[Google Sheets Audit] SUCCESS! Data appended to Google Spreadsheet:', resultData);
+    return true;
   } catch (err) {
-    console.warn('Google Sheets append notice:', err);
+    console.error('[Google Sheets Audit] EXCEPTION during spreadsheet append:', err);
     return false;
   }
 }
