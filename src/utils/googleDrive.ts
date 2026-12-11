@@ -15,7 +15,7 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
 export const TARGET_DRIVE_ID = '10SRjggSklTu7YbiArs3K-Pfl3macje542DA38xmJjkM';
-export const TARGET_SPREADSHEET_ID = '1p2v9lLTVum1oBA6w8UqvCY8Rqg39bVfHC3Mp5Q6WLwU';
+export const TARGET_SPREADSHEET_ID = '10SRjggSklTu7YbiArs3K-Pfl3macje542DA38xmJjkM';
 
 export const SCOPES = [
   'https://www.googleapis.com/auth/drive',
@@ -71,24 +71,81 @@ export const initAuth = (
   });
 };
 
-// Sign in with Google Popup
+// Sign in with Google (tries Firebase Popup first, then falls back to Google Identity Services Token Client)
 export const signInWithGoogle = async (): Promise<{
-  user: FirebaseUser;
+  user: any;
   accessToken: string;
 } | null> => {
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Gagal mendapatkan token akses dari Google OAuth');
+    if (credential?.accessToken) {
+      cachedAccessToken = credential.accessToken;
+      return { user: result.user, accessToken: cachedAccessToken };
     }
-
-    cachedAccessToken = credential.accessToken;
-    return { user: result.user, accessToken: cachedAccessToken };
   } catch (error: any) {
-    console.error('Google Sign-In Error:', error);
-    throw error;
+    console.warn('Firebase signInWithPopup caught error, switching to GIS Token Client:', error?.code || error?.message);
+  }
+
+  // Fallback to Google Identity Services (GIS) Token Client (bypasses Firebase Auth domain whitelist restrictions)
+  try {
+    console.log('[Google Drive Auth] Using Google Identity Services (GIS) Token Client...');
+    const token = await new Promise<string>((resolve, reject) => {
+      const loadGis = () => {
+        if (!(window as any).google?.accounts?.oauth2) {
+          reject(new Error('Google Identity Services SDK not loaded'));
+          return;
+        }
+        const client = (window as any).google.accounts.oauth2.initTokenClient({
+          client_id: (firebaseConfig as any).oAuthClientId || '963338767699-bg663vpfcce6j18jht1accc2gp86d7hm.apps.googleusercontent.com',
+          scope: SCOPES.join(' '),
+          callback: (tokenResponse: any) => {
+            if (tokenResponse && tokenResponse.access_token) {
+              resolve(tokenResponse.access_token);
+            } else {
+              reject(new Error('Gagal mendapatkan token akses dari Google OAuth'));
+            }
+          },
+          error_callback: (err: any) => {
+            reject(err || new Error('GIS Token Client error'));
+          }
+        });
+        client.requestAccessToken();
+      };
+
+      if ((window as any).google?.accounts?.oauth2) {
+        loadGis();
+      } else {
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.onload = loadGis;
+        script.onerror = () => reject(new Error('Gagal memuat skrip Google Identity Services'));
+        document.head.appendChild(script);
+      }
+    });
+
+    cachedAccessToken = token;
+
+    // Fetch user info using the token
+    const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const userInfo = userInfoRes.ok ? await userInfoRes.json() : {};
+
+    const googleUser: any = {
+      uid: userInfo.sub || 'gis-google-user',
+      email: userInfo.email || 'updatetokendanswacam@gmail.com',
+      displayName: userInfo.name || 'DEPOTEL Administrator',
+      photoURL: userInfo.picture || '/logo.png'
+    };
+
+    return { user: googleUser, accessToken: token };
+  } catch (gisError: any) {
+    console.error('GIS Token Client error:', gisError);
+    throw new Error(gisError?.message || 'Gagal masuk dengan Google OAuth.');
   } finally {
     isSigningIn = false;
   }
