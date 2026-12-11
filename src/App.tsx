@@ -44,7 +44,7 @@ import {
 } from './utils/firestoreService';
 import { INITIAL_CATEGORIES, INITIAL_USERS } from './utils/initialData';
 import { savePhotoToPhoneGallery } from './utils/galleryService';
-import { appendPhotoToSpreadsheet } from './utils/googleDrive';
+import { appendPhotoToSpreadsheet, getAccessToken, syncDatabaseToSpreadsheet } from './utils/googleDrive';
 import { syncManager } from './utils/syncManager';
 import { cachePhotoUrl } from './utils/photoCache';
 import { Header } from './components/Header';
@@ -628,6 +628,19 @@ export default function App() {
       };
     }
   }, [checkForAppUpdate]);
+
+  // Automatically sync all database records to TARGET_DRIVE_ID spreadsheet in the background
+  useEffect(() => {
+    if (!categories || categories.length === 0) return;
+    const timer = setTimeout(() => {
+      getAccessToken().then((token) => {
+        if (token) {
+          syncDatabaseToSpreadsheet(categories, token).catch(() => {});
+        }
+      });
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [categories]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);

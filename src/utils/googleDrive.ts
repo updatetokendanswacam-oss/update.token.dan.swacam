@@ -8,7 +8,7 @@ import {
   signOut
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
-import { PhotoRecord } from '../types';
+import { PhotoRecord, UpdateCategory } from '../types';
 
 // Ensure Firebase is initialized only once
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
@@ -425,6 +425,59 @@ async function processOfflineQueue(token: string) {
   }
   saveOfflineQueue(remaining);
 }
+
+// Synchronize all database records (categories & sites) to TARGET_DRIVE_ID spreadsheet
+export async function syncDatabaseToSpreadsheet(categories: UpdateCategory[], token?: string): Promise<boolean> {
+  const activeToken = token || cachedAccessToken;
+  if (!activeToken) return false;
+
+  try {
+    const rows: any[][] = [
+      ['DEPOTEL GROUP MONITORING - FULL DATABASE EXPORT', '', '', '', '', '', '', '', '', ''],
+      ['Timestamp Export:', new Date().toISOString(), '', '', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', '', '', '', ''],
+      ['No', 'Kategori', 'Periode', 'Site ID', 'Nama Site', 'No. Meter / ID Pelanggan', 'Status', 'Nomor Token', 'Jumlah Foto', 'Petugas Terakhir']
+    ];
+
+    let index = 1;
+    categories.forEach((cat) => {
+      cat.sites.forEach((site) => {
+        rows.push([
+          index++,
+          cat.title,
+          cat.period,
+          site.siteId || '',
+          site.siteName || '',
+          site.meterId || '',
+          site.checked ? 'SUDAH' : 'BELUM',
+          (site.tokens || []).join(', '),
+          (site.photos || []).length,
+          site.updatedBy || site.checkedBy || '-'
+        ]);
+      });
+    });
+
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${TARGET_DRIVE_ID}/values/Sheet1!A1?valueInputOption=USER_ENTERED`;
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${activeToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        range: 'Sheet1!A1',
+        majorDimension: 'ROWS',
+        values: rows,
+      }),
+    });
+
+    return res.ok;
+  } catch (err) {
+    console.warn('Database sync to spreadsheet error:', err);
+    return false;
+  }
+}
+
 
 
 

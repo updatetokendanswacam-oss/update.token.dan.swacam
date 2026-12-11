@@ -27,6 +27,7 @@ import {
   fetchDriveFileContent,
   uploadToDrive,
   listFilesInFolder,
+  syncDatabaseToSpreadsheet,
   DriveResource
 } from '../utils/googleDrive';
 import { User as FirebaseUser } from 'firebase/auth';
@@ -236,6 +237,9 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
         TARGET_DRIVE_ID,
         accessToken
       );
+
+      // Also directly synchronize full database to the target Spreadsheet ID
+      await syncDatabaseToSpreadsheet(categories, accessToken);
 
       setShowConfirmTransfer(false);
       setTransferSuccess(
