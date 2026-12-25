@@ -935,9 +935,9 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = React.memo(
       <div className="space-y-3">
         {visibleSites.length > 0 ? (
           <>
-            {category.id === 'cat-token-btsh' || category.id === 'cat-token-depotel' || category.title.toLowerCase().includes('btsh') || category.title.toLowerCase().includes('swfm') ? (
+            {category.id === 'cat-token-btsh' || category.id === 'cat-token-depotel' || category.id === 'cat-token-manual' || category.id === 'cat-swacam-depotel' || category.id === 'cat-neteco-naru' || category.id === 'cat-neteco-unmon' || category.title.toLowerCase().includes('btsh') || category.title.toLowerCase().includes('swfm') || category.title.toLowerCase().includes('manual') || category.title.toLowerCase().includes('swacam') || category.title.toLowerCase().includes('naru') || category.title.toLowerCase().includes('neteco') || category.type === 'token' || category.type === 'token_manual' || category.type === 'swacam' || category.type === 'neteco_unmon' ? (
               (() => {
-                const splitIdx = category.id === 'cat-token-depotel' ? 14 : 9;
+                const splitIdx = Math.ceil(category.sites.length / 2);
                 const jaktim1 = visibleSites.filter(site => (site.section ? site.section === 'TO JAKARTA TIMUR 1' : category.sites.indexOf(site) < splitIdx));
                 const jaktim2 = visibleSites.filter(site => (site.section ? site.section === 'TO JAKARTA TIMUR 2' : category.sites.indexOf(site) >= splitIdx));
                 return (

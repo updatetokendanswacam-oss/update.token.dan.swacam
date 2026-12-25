@@ -47,13 +47,29 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
 
   const buildWhatsAppText = () => {
     const isStandby = category.type === 'standby_team' || category.title.toLowerCase().includes('standby') || category.title.toLowerCase().includes('jadwal');
-    const isTwoSectionToken = category.id === 'cat-token-btsh' || category.id === 'cat-token-depotel' || category.title.toLowerCase().includes('btsh') || category.title.toLowerCase().includes('swfm');
+    const isTwoSectionToken =
+      category.id === 'cat-token-btsh' ||
+      category.id === 'cat-token-depotel' ||
+      category.id === 'cat-token-manual' ||
+      category.id === 'cat-swacam-depotel' ||
+      category.id === 'cat-neteco-naru' ||
+      category.id === 'cat-neteco-unmon' ||
+      category.title.toLowerCase().includes('btsh') ||
+      category.title.toLowerCase().includes('swfm') ||
+      category.title.toLowerCase().includes('manual') ||
+      category.title.toLowerCase().includes('swacam') ||
+      category.title.toLowerCase().includes('naru') ||
+      category.title.toLowerCase().includes('neteco') ||
+      category.type === 'token' ||
+      category.type === 'token_manual' ||
+      category.type === 'swacam' ||
+      category.type === 'neteco_unmon';
 
     const titleLine = category.title ? category.title.trim() : 'Update List – DEPOTEL';
     const periodLine = periodInput.trim() || getRealTimeWIBDateString();
 
     if (isTwoSectionToken) {
-      const splitIdx = category.id === 'cat-token-depotel' ? 13 : 9;
+      const splitIdx = Math.ceil(category.sites.length / 2);
       const percentageVal = totalSites > 0 ? ((checkedSites / totalSites) * 100).toFixed(2).replace('.', ',') : '0,00';
 
       const titleStr = category.title.trim();

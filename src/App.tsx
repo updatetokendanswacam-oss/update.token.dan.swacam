@@ -1961,7 +1961,24 @@ export default function App() {
 
           {showAddSiteModal && (
             <AddSiteModal
-              isTwoSection={currentCategory?.id === 'cat-token-btsh' || currentCategory?.id === 'cat-token-depotel'}
+              isTwoSection={
+                currentCategory?.id === 'cat-token-btsh' ||
+                currentCategory?.id === 'cat-token-depotel' ||
+                currentCategory?.id === 'cat-token-manual' ||
+                currentCategory?.id === 'cat-swacam-depotel' ||
+                currentCategory?.id === 'cat-neteco-naru' ||
+                currentCategory?.id === 'cat-neteco-unmon' ||
+                currentCategory?.title.toLowerCase().includes('btsh') ||
+                currentCategory?.title.toLowerCase().includes('swfm') ||
+                currentCategory?.title.toLowerCase().includes('manual') ||
+                currentCategory?.title.toLowerCase().includes('swacam') ||
+                currentCategory?.title.toLowerCase().includes('naru') ||
+                currentCategory?.title.toLowerCase().includes('neteco') ||
+                currentCategory?.type === 'token' ||
+                currentCategory?.type === 'token_manual' ||
+                currentCategory?.type === 'swacam' ||
+                currentCategory?.type === 'neteco_unmon'
+              }
               onClose={() => setShowAddSiteModal(false)}
               onAddSite={handleAddSite}
             />
