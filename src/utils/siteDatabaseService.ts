@@ -31,14 +31,20 @@ let fetchPromise: Promise<DatabaseSite[]> | null = null;
  * (e.g., "BKS010_JATIBENING" -> "JATIBENING", "JKT781-TanahKoja" -> "TanahKoja")
  */
 export function extractPureSiteName(siteId: string, rawSiteName: string): string {
-  const cleanName = (rawSiteName || '').trim();
+  let cleanName = (rawSiteName || '').trim();
   const cleanId = (siteId || '').trim();
-  if (!cleanName || !cleanId) return cleanName;
+  if (!cleanName) return cleanName;
 
-  const escapedId = cleanId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const prefixRegex = new RegExp(`^${escapedId}\\s*[_\\-:\\s]+\\s*`, 'i');
-  const stripped = cleanName.replace(prefixRegex, '').trim();
-  return stripped || cleanName;
+  if (cleanId) {
+    const escapedId = cleanId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const prefixRegex = new RegExp(`^(${escapedId})\\s*[_\\-:\\s]+\\s*`, 'i');
+    cleanName = cleanName.replace(prefixRegex, '').trim();
+  }
+
+  // Also strip any leading uppercase site code + underscore if present (e.g. "COC143_", "EPE078_")
+  cleanName = cleanName.replace(/^[A-Z0-9]{3,10}\s*[_\\-]\s*/i, '').trim();
+
+  return cleanName || rawSiteName.trim();
 }
 
 /**
