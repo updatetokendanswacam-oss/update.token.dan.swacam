@@ -656,3 +656,24 @@ export function saveDeletedCategoryIds(deletedIds: Set<string>): void {
   }
 }
 
+const DELETED_SITE_IDS_KEY = 'depotel_deleted_site_ids_v1';
+
+export function loadDeletedSiteIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(DELETED_SITE_IDS_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveDeletedSiteIds(deletedSiteIds: Set<string>): void {
+  try {
+    localStorage.setItem(DELETED_SITE_IDS_KEY, JSON.stringify(Array.from(deletedSiteIds)));
+  } catch (e) {
+    console.error('Error saving deleted site ids:', e);
+  }
+}
+

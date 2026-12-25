@@ -15,7 +15,7 @@ import { User as FirebaseUser } from 'firebase/auth';
 import { db, storage } from '../firebase';
 import { UpdateCategory, User, InviteLink, PhotoRecord, SiteItem } from '../types';
 import { INITIAL_CATEGORIES, INITIAL_USERS } from './initialData';
-import { savePhotoToDB, deletePhotoFromDB } from './storage';
+import { savePhotoToDB, deletePhotoFromDB, loadDeletedSiteIds } from './storage';
 import { syncManager } from './syncManager';
 import { cachePhotoUrl, invalidatePhotoCache } from './photoCache';
 
@@ -312,20 +312,27 @@ export function subscribeToCategories(
         return;
       }
 
+      const deletedSiteIds = loadDeletedSiteIds();
       const cats: UpdateCategory[] = [];
       snapshot.forEach((d) => {
         const catData = d.data() as UpdateCategory;
+        const filteredSites = (catData.sites || []).filter(s => !deletedSiteIds.has(s.id));
         if (catData.id === 'cat-token-btsh' || catData.title?.toLowerCase().includes('btsh') || catData.title?.toLowerCase().includes('desember 2026')) {
           const btshTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh');
-          if (btshTpl && (!catData.sites || catData.sites.length === 0)) {
-            catData.sites = btshTpl.sites;
+          if (btshTpl && filteredSites.length === 0) {
+            catData.sites = btshTpl.sites.filter(s => !deletedSiteIds.has(s.id));
+          } else {
+            catData.sites = filteredSites;
           }
-        }
-        if (catData.id === 'cat-token-depotel' || catData.title?.toLowerCase().includes('swfm')) {
+        } else if (catData.id === 'cat-token-depotel' || catData.title?.toLowerCase().includes('swfm')) {
           const depotelTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-depotel');
-          if (depotelTpl && (!catData.sites || catData.sites.length === 0)) {
-            catData.sites = depotelTpl.sites;
+          if (depotelTpl && filteredSites.length === 0) {
+            catData.sites = depotelTpl.sites.filter(s => !deletedSiteIds.has(s.id));
+          } else {
+            catData.sites = filteredSites;
           }
+        } else {
+          catData.sites = filteredSites;
         }
         cats.push(catData);
       });
@@ -333,7 +340,12 @@ export function subscribeToCategories(
       const hasDepotel = cats.some(c => c.id === 'cat-token-depotel' || c.title?.toLowerCase().includes('swfm'));
       if (!hasDepotel) {
         const depotelTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-depotel');
-        if (depotelTpl) cats.push(depotelTpl);
+        if (depotelTpl) {
+          cats.push({
+            ...depotelTpl,
+            sites: depotelTpl.sites.filter(s => !deletedSiteIds.has(s.id))
+          });
+        }
       }
 
       onUpdate(cats);

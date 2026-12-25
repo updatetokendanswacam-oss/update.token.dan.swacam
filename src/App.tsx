@@ -14,6 +14,8 @@ import {
   recordNameLogin,
   loadDeletedCategoryIds,
   saveDeletedCategoryIds,
+  loadDeletedSiteIds,
+  saveDeletedSiteIds,
   getAllPhotosFromDB,
 } from './utils/storage';
 import {
@@ -1165,16 +1167,20 @@ export default function App() {
       return updatedCat;
     });
 
+    if (affectedCat) {
+      try {
+        await saveCategoryToFirestore(affectedCat);
+      } catch (err: any) {
+        console.error('Error saving edited site to Firestore:', err);
+        showToast(`Gagal menyimpan perubahan site ke database: ${err?.message || err}`);
+        return;
+      }
+    }
+
     setCategories(updated);
     saveCategories(updated);
     setEditingSite(null);
-    showToast(`Data site ${updatedSite.siteId} berhasil diperbarui permanen di database`);
-
-    if (affectedCat) {
-      saveCategoryToFirestore(affectedCat).catch((err) => {
-        console.error('Error saving edited site to Firestore:', err);
-      });
-    }
+    showToast(`Data site ${updatedSite.siteId} berhasil diperbarui dan disimpan permanen di database`);
   }, [categories, currentUser?.name, showToast]);
 
   const handleAddSite = useCallback(async (siteData: { meterId: string; siteId: string; siteName: string }, targetSection?: 'TO JAKARTA TIMUR 1' | 'TO JAKARTA TIMUR 2') => {
@@ -1219,6 +1225,14 @@ export default function App() {
       sites: newSites,
     };
 
+    try {
+      await saveCategoryToFirestore(updatedCategory);
+    } catch (err: any) {
+      console.error('Error adding site to Firestore:', err);
+      showToast(`Gagal menambahkan site ke database: ${err?.message || err}`);
+      return;
+    }
+
     const updatedCategories = categories.map((cat) =>
       cat.id === selectedCategoryId ? updatedCategory : cat
     );
@@ -1226,11 +1240,7 @@ export default function App() {
     setCategories(updatedCategories);
     saveCategories(updatedCategories);
     setShowAddSiteModal(false);
-    showToast(`Site ${newSite.siteId} berhasil ditambahkan permanen ke database`);
-
-    saveCategoryToFirestore(updatedCategory).catch((err) => {
-      console.error('Error adding site to Firestore:', err);
-    });
+    showToast(`Site ${newSite.siteId} berhasil ditambahkan dan disimpan permanen di database`);
   }, [categories, selectedCategoryId, currentUser?.name, showToast]);
 
   const handleDeleteSite = useCallback((siteId: string) => {
@@ -1388,6 +1398,11 @@ export default function App() {
       const targetCatId = deleteModalState.category?.id || selectedCategoryId;
       const siteName = deleteModalState.site.siteId || deleteModalState.site.siteName;
 
+      // Track deleted site ID permanently so snapshot listeners never restore it
+      const deletedSiteIds = loadDeletedSiteIds();
+      deletedSiteIds.add(siteId);
+      saveDeletedSiteIds(deletedSiteIds);
+
       // Identify categories from which the site should be removed
       const updatedCategories = categories.map((cat) => {
         if (targetCatId && cat.id !== targetCatId) return cat;
@@ -1397,25 +1412,26 @@ export default function App() {
         };
       });
 
-      // 1. Optimistic update: Update React state & localStorage instantly
-      setCategories(updatedCategories);
-      saveCategories(updatedCategories);
-      setDeleteModalState(null);
-      showToast(`Site ${siteName} berhasil dihapus dari list`);
-
-      // 2. Save deletion permanently to Firestore in background
       const affectedCategories = updatedCategories.filter(
         (c) => !targetCatId || c.id === targetCatId
       );
 
+      // 1. Save deletion permanently to Firestore FIRST and await confirmation
       try {
         for (const cat of affectedCategories) {
           await saveCategoryToFirestore(cat);
         }
       } catch (err: any) {
         console.error('Error deleting site from Firestore:', err);
-        showToast(`Gagal menyelaraskan penghapusan site ke cloud: ${err?.message || err}`);
+        showToast(`Gagal menghapus site dari database cloud: ${err?.message || err}`);
+        return;
       }
+
+      // 2. Only after database confirms, update state & show success toast
+      setCategories(updatedCategories);
+      saveCategories(updatedCategories);
+      setDeleteModalState(null);
+      showToast(`Site ${siteName} berhasil dihapus permanen dari database`);
     } else if (deleteModalState.type === 'category' && deleteModalState.category) {
       const catId = deleteModalState.category.id;
       const catTitle = deleteModalState.category.title;
