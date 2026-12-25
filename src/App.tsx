@@ -814,91 +814,34 @@ export default function App() {
     setViewMode('overview');
   }, []);
 
-  // Helper to find a site by ID across all categories
-  const findSiteGlobally = (siteId: string, currentCats: UpdateCategory[]): SiteItem | undefined => {
-    for (const cat of currentCats) {
-      const found = cat.sites.find((s) => s.id === siteId);
-      if (found) return found;
-    }
-    return undefined;
-  };
-
-  // Helper to update a site across all categories (matching by id, siteId, or meterId)
-  const updateSiteGlobally = (
-    currentCats: UpdateCategory[],
-    targetSiteId: string,
-    updater: (site: SiteItem) => SiteItem
-  ): UpdateCategory[] => {
-    const refSite = findSiteGlobally(targetSiteId, currentCats);
-    const refCode = refSite?.siteId?.trim().toLowerCase();
-    const refMeter = refSite?.meterId?.trim();
-
-    return currentCats.map((cat) => ({
-      ...cat,
-      sites: cat.sites.map((site) => {
-        const isExactMatch = site.id === targetSiteId;
-        const isSameSiteCode = Boolean(
-          refCode &&
-            refCode !== '' &&
-            ((site.siteId && site.siteId.trim().toLowerCase() === refCode) ||
-              (site.siteName && site.siteName.toLowerCase().includes(refCode)))
-        );
-        const isSameMeter = Boolean(
-          refMeter &&
-            refMeter !== '' &&
-            refMeter !== '-' &&
-            site.meterId &&
-            site.meterId === refMeter
-        );
-
-        if (isExactMatch || isSameSiteCode || isSameMeter) {
-          return updater(site);
-        }
-        return site;
-      }),
-    }));
-  };
-
-  // Site Check/Uncheck action (Mengubah status site yang diklik dan sinkronisasi ke seluruh kategori serta database)
+  // Site Check/Uncheck action (Strictly independent per site ID and category)
   const handleToggleCheck = useCallback((targetSiteId: string) => {
     setCategories((prevCategories) => {
-      const refSite = findSiteGlobally(targetSiteId, prevCategories);
-      if (!refSite) return prevCategories;
+      let targetSite: SiteItem | undefined;
+      for (const c of prevCategories) {
+        const found = c.sites.find((s) => s.id === targetSiteId);
+        if (found) {
+          targetSite = found;
+          break;
+        }
+      }
+      if (!targetSite) return prevCategories;
 
-      const newCheckedStatus = !refSite.checked;
+      const newCheckedStatus = !targetSite.checked;
       const userName = currentUser?.name || 'Petugas';
       const nowIso = new Date().toISOString();
+      const siteDisplay = targetSite.siteId ? `${targetSite.siteId} - ${targetSite.siteName}` : targetSite.siteName;
 
-      const siteDisplay = refSite.siteId ? `${refSite.siteId} - ${refSite.siteName}` : refSite.siteName;
       if (newCheckedStatus) {
         showToast(`✅ Status ${siteDisplay} disimpan: Sudah Tercentang (✅)`);
       } else {
         showToast(`❌ Status ${siteDisplay} disimpan: Belum Tercentang (❌)`);
       }
 
-      const refCode = refSite.siteId?.trim().toLowerCase();
-      const refMeter = refSite.meterId?.trim();
-      const affectedCatIds = new Set<string>();
-
       const updated = prevCategories.map((cat) => {
         let modified = false;
         const sites = cat.sites.map((site) => {
-          const isExactMatch = site.id === targetSiteId;
-          const isSameSiteCode = Boolean(
-            refCode &&
-              refCode !== '' &&
-              ((site.siteId && site.siteId.trim().toLowerCase() === refCode) ||
-                (site.siteName && site.siteName.toLowerCase().includes(refCode)))
-          );
-          const isSameMeter = Boolean(
-            refMeter &&
-              refMeter !== '' &&
-              refMeter !== '-' &&
-              site.meterId &&
-              site.meterId === refMeter
-          );
-
-          if (isExactMatch || isSameSiteCode || isSameMeter) {
+          if (site.id === targetSiteId) {
             modified = true;
             const updatedSite: SiteItem = {
               ...site,
@@ -913,39 +856,25 @@ export default function App() {
           return site;
         });
 
+        const updatedCat = { ...cat, sites };
         if (modified) {
-          affectedCatIds.add(cat.id);
+          saveCategoryToFirestore(updatedCat).catch((e) => console.warn(e));
+          syncManager.queueCategorySave(updatedCat, false);
         }
-
-        return { ...cat, sites };
+        return updatedCat;
       });
 
-      // Save to localStorage immediately so state survives refresh and offline app restarts
       saveCategories(updated);
-
-      // Instantly queue debounced background sync to Firestore
-      const affectedCategories = updated.filter((c) => affectedCatIds.has(c.id));
-      for (const cat of affectedCategories) {
-        syncManager.queueCategorySave(cat, false, (err) => {
-          console.warn(`Category save notice for ${cat.id}:`, err);
-        });
-      }
-
       return updated;
     });
   }, [currentUser?.name, showToast]);
 
-  // Status color update (🔴 off, 🟡 ijin/sakit, 🟢 standby) for site items
+  // Status color update (🔴 off, 🟡 ijin/sakit, 🟢 standby) for site items strictly independent per site ID
   const handleUpdateSiteStatusColor = useCallback((siteId: string, newStatusColor: 'off' | 'ijin_sakit' | 'standby') => {
     setCategories((prevCategories) => {
-      const refSite = findSiteGlobally(siteId, prevCategories);
-      if (!refSite) return prevCategories;
-
       const newCheckedStatus = newStatusColor === 'standby';
       const userName = currentUser?.name || 'Petugas';
       const nowIso = new Date().toISOString();
-
-      const affectedCatIds = new Set<string>();
 
       const updated = prevCategories.map((cat) => {
         let modified = false;
@@ -974,52 +903,29 @@ export default function App() {
           return site;
         });
 
+        const updatedCat = { ...cat, sites };
         if (modified) {
-          affectedCatIds.add(cat.id);
+          saveCategoryToFirestore(updatedCat).catch((e) => console.warn(e));
+          syncManager.queueCategorySave(updatedCat);
         }
-
-        return { ...cat, sites };
+        return updatedCat;
       });
 
-      // Instantly queue debounced background sync to Firestore
-      const affectedCategories = updated.filter((c) => affectedCatIds.has(c.id));
-      for (const cat of affectedCategories) {
-        syncManager.queueCategorySave(cat);
-      }
-
+      saveCategories(updated);
       return updated;
     });
   }, [currentUser?.name]);
 
-  // Token Management (Memperbarui nomor token tanpa mengubah status centang secara otomatis)
+  // Token Management (Strictly independent per site ID)
   const handleAddToken = useCallback((siteId: string, token: string) => {
     setCategories((prevCategories) => {
-      const refSite = findSiteGlobally(siteId, prevCategories);
-      const refCode = refSite?.siteId?.trim().toLowerCase();
-      const refMeter = refSite?.meterId?.trim();
-      const affectedCatIds = new Set<string>();
       const nowIso = new Date().toISOString();
       const userName = currentUser?.name || 'Petugas';
 
       const updated = prevCategories.map((cat) => {
         let modified = false;
         const sites = cat.sites.map((site) => {
-          const isExactMatch = site.id === siteId;
-          const isSameSiteCode = Boolean(
-            refCode &&
-              refCode !== '' &&
-              ((site.siteId && site.siteId.trim().toLowerCase() === refCode) ||
-                (site.siteName && site.siteName.toLowerCase().includes(refCode)))
-          );
-          const isSameMeter = Boolean(
-            refMeter &&
-              refMeter !== '' &&
-              refMeter !== '-' &&
-              site.meterId &&
-              site.meterId === refMeter
-          );
-
-          if (isExactMatch || isSameSiteCode || isSameMeter) {
+          if (site.id === siteId) {
             modified = true;
             const currentTokens = site.tokens || [];
             const updatedSite: SiteItem = {
@@ -1034,19 +940,15 @@ export default function App() {
           return site;
         });
 
+        const updatedCat = { ...cat, sites };
         if (modified) {
-          affectedCatIds.add(cat.id);
+          saveCategoryToFirestore(updatedCat).catch((e) => console.warn(e));
+          syncManager.queueCategorySave(updatedCat);
         }
-
-        return { ...cat, sites };
+        return updatedCat;
       });
 
-      // Instantly queue debounced background sync to Firestore
-      const affectedCategories = updated.filter((c) => affectedCatIds.has(c.id));
-      for (const cat of affectedCategories) {
-        syncManager.queueCategorySave(cat);
-      }
-
+      saveCategories(updated);
       return updated;
     });
     showToast(`Token listrik berhasil ditambahkan`);
@@ -1054,32 +956,13 @@ export default function App() {
 
   const handleRemoveToken = useCallback((siteId: string, tokenIndex: number) => {
     setCategories((prevCategories) => {
-      const refSite = findSiteGlobally(siteId, prevCategories);
-      const refCode = refSite?.siteId?.trim().toLowerCase();
-      const refMeter = refSite?.meterId?.trim();
-      const affectedCatIds = new Set<string>();
       const nowIso = new Date().toISOString();
       const userName = currentUser?.name || 'Petugas';
 
       const updated = prevCategories.map((cat) => {
         let modified = false;
         const sites = cat.sites.map((site) => {
-          const isExactMatch = site.id === siteId;
-          const isSameSiteCode = Boolean(
-            refCode &&
-              refCode !== '' &&
-              ((site.siteId && site.siteId.trim().toLowerCase() === refCode) ||
-                (site.siteName && site.siteName.toLowerCase().includes(refCode)))
-          );
-          const isSameMeter = Boolean(
-            refMeter &&
-              refMeter !== '' &&
-              refMeter !== '-' &&
-              site.meterId &&
-              site.meterId === refMeter
-          );
-
-          if (isExactMatch || isSameSiteCode || isSameMeter) {
+          if (site.id === siteId) {
             modified = true;
             const currentTokens = site.tokens || [];
             const updatedSite: SiteItem = {
@@ -1094,43 +977,50 @@ export default function App() {
           return site;
         });
 
+        const updatedCat = { ...cat, sites };
         if (modified) {
-          affectedCatIds.add(cat.id);
+          saveCategoryToFirestore(updatedCat).catch((e) => console.warn(e));
+          syncManager.queueCategorySave(updatedCat);
         }
-
-        return { ...cat, sites };
+        return updatedCat;
       });
 
-      // Instantly queue debounced background sync to Firestore
-      const affectedCategories = updated.filter((c) => affectedCatIds.has(c.id));
-      for (const cat of affectedCategories) {
-        syncManager.queueCategorySave(cat);
-      }
-
+      saveCategories(updated);
       return updated;
     });
   }, [currentUser?.name]);
 
-  // Photo Permanent Storage & Synchronization (Online, Real-time & Persistent)
+  // Photo Permanent Storage & Synchronization (Strictly independent per site ID)
   const handleSavePhoto = useCallback(async (siteId: string, photo: PhotoRecord): Promise<void> => {
-    // 1. Instantly update local React state and storage so UI responds in 0ms
     setAllPhotos((prev) => [photo, ...prev.filter((p) => p.id !== photo.id)]);
 
     setCategories((prevCategories) => {
-      const updated = updateSiteGlobally(prevCategories, siteId, (site) => {
-        const existingPhotos = site.photos || [];
-        const exists = existingPhotos.some((p) => p.id === photo.id);
-        const newPhotos = exists
-          ? existingPhotos.map((p) => (p.id === photo.id ? photo : p))
-          : [...existingPhotos, photo];
-        const updatedSite: SiteItem = {
-          ...site,
-          photos: newPhotos,
-          updatedAt: new Date().toISOString(),
-          updatedBy: currentUser?.name || 'Petugas',
-        };
-        syncManager.markSitePending(updatedSite, site.id);
-        return updatedSite;
+      const updated = prevCategories.map((cat) => {
+        let modified = false;
+        const sites = cat.sites.map((site) => {
+          if (site.id === siteId) {
+            modified = true;
+            const existingPhotos = site.photos || [];
+            const exists = existingPhotos.some((p) => p.id === photo.id);
+            const newPhotos = exists
+              ? existingPhotos.map((p) => (p.id === photo.id ? photo : p))
+              : [...existingPhotos, photo];
+            const updatedSite: SiteItem = {
+              ...site,
+              photos: newPhotos,
+              updatedAt: new Date().toISOString(),
+              updatedBy: currentUser?.name || 'Petugas',
+            };
+            syncManager.markSitePending(updatedSite, cat.id);
+            return updatedSite;
+          }
+          return site;
+        });
+        const updatedCat = { ...cat, sites };
+        if (modified) {
+          saveCategoryToFirestore(updatedCat).catch((e) => console.warn(e));
+        }
+        return updatedCat;
       });
 
       saveCategories(updated);
@@ -1140,7 +1030,6 @@ export default function App() {
     setCameraSite(null);
     setCameraCategory(null);
 
-    // Save copy to phone gallery asynchronously in parallel
     if (photo.dataUrl) {
       savePhotoToPhoneGallery(
         photo.dataUrl,
@@ -1149,7 +1038,6 @@ export default function App() {
       ).catch((e) => console.warn('Gallery save notice:', e));
     }
 
-    // 2. Perform Firebase Cloud Storage upload & Firestore write with auto-retry logic
     let retries = 3;
     let savedPhoto: PhotoRecord | null = null;
     let lastError: any = null;
@@ -1169,43 +1057,20 @@ export default function App() {
 
     if (!savedPhoto) {
       console.error('Failed saving photo after retries:', lastError);
-      showToast('Gagal mengunggah foto ke database cloud. Silakan periksa koneksi internet Anda.');
+      showToast('Gagal mengunggah foto ke database cloud.');
       throw lastError || new Error('Gagal mengunggah foto ke database cloud.');
     }
 
-    // Automatically append submission data and photo link to Google Spreadsheet
     appendPhotoToSpreadsheet(savedPhoto).catch((e) => console.warn('Google Sheets sync notice:', e));
 
-    // Update with permanent storageUrl once write completes
     const finalSavedPhoto = savedPhoto;
     setAllPhotos((prev) => [finalSavedPhoto, ...prev.filter((p) => p.id !== finalSavedPhoto.id)]);
 
-    // Commit category document write directly to Firestore for immediate real-time sync across all devices
-    const affectedCatIds = new Set<string>();
     setCategories((prevCategories) => {
-      const refSite = findSiteGlobally(siteId, prevCategories);
-      const refCode = refSite?.siteId?.trim().toLowerCase();
-      const refMeter = refSite?.meterId?.trim();
-
       const updated = prevCategories.map((cat) => {
         let modified = false;
         const sites = cat.sites.map((site) => {
-          const isExactMatch = site.id === siteId;
-          const isSameSiteCode = Boolean(
-            refCode &&
-              refCode !== '' &&
-              ((site.siteId && site.siteId.trim().toLowerCase() === refCode) ||
-                (site.siteName && site.siteName.toLowerCase().includes(refCode)))
-          );
-          const isSameMeter = Boolean(
-            refMeter &&
-              refMeter !== '' &&
-              refMeter !== '-' &&
-              site.meterId &&
-              site.meterId === refMeter
-          );
-
-          if (isExactMatch || isSameSiteCode || isSameMeter) {
+          if (site.id === siteId) {
             modified = true;
             const existingPhotos = site.photos || [];
             const newPhotos = existingPhotos.map((p) => (p.id === finalSavedPhoto.id ? finalSavedPhoto : p));
@@ -1218,21 +1083,15 @@ export default function App() {
           }
           return site;
         });
-
+        const updatedCat = { ...cat, sites };
         if (modified) {
-          affectedCatIds.add(cat.id);
+          saveCategoryToFirestore(updatedCat).catch((e) => console.warn(e));
+          syncManager.queueCategorySave(updatedCat, true);
         }
-
-        return { ...cat, sites };
+        return updatedCat;
       });
 
-      updated.forEach((c) => {
-        if (affectedCatIds.has(c.id)) {
-          saveCategoryToFirestore(c).catch((e) => console.warn('Direct category photo save notice:', e));
-          syncManager.queueCategorySave(c, true);
-        }
-      });
-
+      saveCategories(updated);
       return updated;
     });
 
@@ -1271,36 +1130,20 @@ export default function App() {
     showToast('Foto dokumentasi berhasil dihapus permanen oleh Administrator');
   }, [currentUser?.role, allPhotos, showToast]);
 
-  // Site Edit & Add (Diperbarui di semua kategori)
+  // Site Edit & Add (Strictly independent per site ID)
   const handleEditSite = useCallback((site: SiteItem) => {
     setEditingSite(site);
   }, []);
 
   const handleSaveEditedSite = useCallback(async (updatedSite: SiteItem) => {
-    const oldRefSite = findSiteGlobally(updatedSite.id, categories);
-    const oldCode = oldRefSite?.siteId?.trim().toLowerCase();
-    const oldMeter = oldRefSite?.meterId?.trim();
-    const newCode = updatedSite.siteId?.trim().toLowerCase();
-    const newMeter = updatedSite.meterId?.trim();
     const nowIso = new Date().toISOString();
     const userName = currentUser?.name || 'Petugas';
 
-    const affectedCatIds = new Set<string>();
-
+    let targetCat: UpdateCategory | undefined;
     const updated = categories.map((cat) => {
       let modified = false;
       const sites = cat.sites.map((site) => {
-        const isExactMatch = site.id === updatedSite.id;
-        const isSameSiteCode = Boolean(
-          (oldCode && oldCode !== '' && ((site.siteId && site.siteId.trim().toLowerCase() === oldCode) || (site.siteName && site.siteName.toLowerCase().includes(oldCode)))) ||
-          (newCode && newCode !== '' && ((site.siteId && site.siteId.trim().toLowerCase() === newCode) || (site.siteName && site.siteName.toLowerCase().includes(newCode))))
-        );
-        const isSameMeter = Boolean(
-          (oldMeter && oldMeter !== '' && oldMeter !== '-' && site.meterId && site.meterId === oldMeter) ||
-          (newMeter && newMeter !== '' && newMeter !== '-' && site.meterId && site.meterId === newMeter)
-        );
-
-        if (isExactMatch || isSameSiteCode || isSameMeter) {
+        if (site.id === updatedSite.id) {
           modified = true;
           return {
             ...site,
@@ -1314,17 +1157,16 @@ export default function App() {
         return site;
       });
 
+      const updatedCat = { ...cat, sites };
       if (modified) {
-        affectedCatIds.add(cat.id);
+        targetCat = updatedCat;
       }
-
-      return { ...cat, sites };
+      return updatedCat;
     });
 
     try {
-      const affectedCats = updated.filter((c) => affectedCatIds.has(c.id));
-      for (const cat of affectedCats) {
-        await saveCategoryToFirestore(cat);
+      if (targetCat) {
+        await saveCategoryToFirestore(targetCat);
       }
       setCategories(updated);
       saveCategories(updated);
