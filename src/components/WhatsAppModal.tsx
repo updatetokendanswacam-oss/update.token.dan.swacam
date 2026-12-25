@@ -62,16 +62,18 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
       let text = `${titleStr}\n${periodStr}\nJumlah Tiket Site : ${totalSites} Site\n✅ Sudah Tercentang : ${checkedSites} Site\n❌ Belum Tercentang : ${uncheckedSites} Site\n📊 Submitted : ${percentageVal}%\n=================================\n\nTO JAKARTA TIMUR 1\n\n`;
 
       const allSites = category.sites;
-      const list1 = allSites.slice(0, splitIdx).filter((site) => {
-        if (filterMode === 'unchecked') return !site.checked;
-        if (filterMode === 'checked') return site.checked;
-        return true;
+      const list1 = allSites.filter((site) => {
+        if (filterMode === 'unchecked' && site.checked) return false;
+        if (filterMode === 'checked' && !site.checked) return false;
+        if (site.section) return site.section === 'TO JAKARTA TIMUR 1';
+        return allSites.indexOf(site) < splitIdx;
       });
 
-      const list2 = allSites.slice(splitIdx).filter((site) => {
-        if (filterMode === 'unchecked') return !site.checked;
-        if (filterMode === 'checked') return site.checked;
-        return true;
+      const list2 = allSites.filter((site) => {
+        if (filterMode === 'unchecked' && site.checked) return false;
+        if (filterMode === 'checked' && !site.checked) return false;
+        if (site.section) return site.section === 'TO JAKARTA TIMUR 2';
+        return allSites.indexOf(site) >= splitIdx;
       });
 
       list1.forEach((site) => {

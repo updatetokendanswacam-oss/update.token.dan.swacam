@@ -1337,11 +1337,13 @@ export default function App() {
   }, [categories, currentUser?.name, showToast]);
 
   const handleAddSite = useCallback(async (siteData: { meterId: string; siteId: string; siteName: string }, targetSection?: 'TO JAKARTA TIMUR 1' | 'TO JAKARTA TIMUR 2') => {
+    const chosenSection = targetSection || 'TO JAKARTA TIMUR 1';
     const newSite: SiteItem = {
       id: `site-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       meterId: siteData.meterId,
       siteId: siteData.siteId,
       siteName: siteData.siteName,
+      section: chosenSection,
       checked: false,
       tokens: [],
       photos: [],
@@ -1359,9 +1361,11 @@ export default function App() {
     let newSites = [...targetCategory.sites];
 
     if (isTwoSection) {
-      const splitIdx = targetCategory.id === 'cat-token-depotel' ? 15 : 9;
-      if (targetSection === 'TO JAKARTA TIMUR 1') {
-        newSites.splice(splitIdx, 0, newSite);
+      const splitIdx = targetCategory.id === 'cat-token-depotel' ? 13 : 9;
+      if (chosenSection === 'TO JAKARTA TIMUR 1') {
+        const firstJaktim2Idx = newSites.findIndex(s => s.section === 'TO JAKARTA TIMUR 2');
+        const insertIdx = firstJaktim2Idx !== -1 ? firstJaktim2Idx : splitIdx;
+        newSites.splice(insertIdx, 0, newSite);
       } else {
         newSites.push(newSite);
       }

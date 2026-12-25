@@ -38,6 +38,7 @@ export interface SiteItem {
   meterId: string; // No. ID Pelanggan / Meter / No. HP
   siteId: string;  // Site ID / Kelompok (e.g. JAKTIM 1, JAKTIM 2)
   siteName: string;// Nama Site / Personel
+  section?: 'TO JAKARTA TIMUR 1' | 'TO JAKARTA TIMUR 2'; // TO Section for two-section token lists
   checked: boolean;
   checkedBy?: string; // Nama petugas yang menceklis
   statusColor?: 'off' | 'ijin_sakit' | 'standby'; // 🔴 off | 🟡 ijin/sakit | 🟢 standby
