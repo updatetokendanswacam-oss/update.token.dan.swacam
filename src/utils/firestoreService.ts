@@ -321,8 +321,20 @@ export function subscribeToCategories(
             catData.sites = btshTpl.sites;
           }
         }
+        if (catData.id === 'cat-token-depotel' || catData.title?.toLowerCase().includes('swfm')) {
+          const depotelTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-depotel');
+          if (depotelTpl && (!catData.sites || catData.sites.length < 31 || !catData.sites.some(s => s.siteId === 'EPE153'))) {
+            catData.sites = depotelTpl.sites;
+          }
+        }
         cats.push(catData);
       });
+
+      const hasDepotel = cats.some(c => c.id === 'cat-token-depotel' || c.title?.toLowerCase().includes('swfm'));
+      if (!hasDepotel) {
+        const depotelTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-depotel');
+        if (depotelTpl) cats.push(depotelTpl);
+      }
 
       onUpdate(cats);
     },

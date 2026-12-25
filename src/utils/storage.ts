@@ -204,6 +204,15 @@ export function loadCategories(): UpdateCategory[] {
           }
         }
         if (cat.id === 'cat-token-depotel' || cat.title.toLowerCase().includes('swfm')) {
+          const depotelTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-depotel');
+          if (depotelTpl) {
+            const hasAllSites = cat.sites && cat.sites.length >= 31 && cat.sites.some(s => s.siteId === 'EPE153');
+            return {
+              ...cat,
+              allowCamera: true,
+              sites: hasAllSites ? cat.sites : depotelTpl.sites
+            };
+          }
           return { ...cat, allowCamera: true };
         }
         return cat;
@@ -223,6 +232,22 @@ export function loadCategories(): UpdateCategory[] {
         };
       } else {
         updated.unshift(btshTemplate);
+      }
+    }
+
+    // Ensure cat-token-depotel is present
+    const depotelTemplate = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-depotel');
+    if (depotelTemplate) {
+      const depotelIdx = updated.findIndex((c: UpdateCategory) => c.id === 'cat-token-depotel' || c.title.toLowerCase().includes('swfm'));
+      if (depotelIdx !== -1) {
+        const existingCat = updated[depotelIdx];
+        const hasAllSites = existingCat.sites && existingCat.sites.length >= 31 && existingCat.sites.some(s => s.siteId === 'EPE153');
+        updated[depotelIdx] = {
+          ...existingCat,
+          sites: hasAllSites ? existingCat.sites : depotelTemplate.sites
+        };
+      } else {
+        updated.push(depotelTemplate);
       }
     }
 
