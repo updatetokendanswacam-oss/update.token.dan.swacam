@@ -950,7 +950,7 @@ export default function App() {
       saveCategories(updated);
       return updated;
     });
-    showToast(`Token listrik berhasil ditambahkan`);
+    showToast(`Catatan berhasil ditambahkan`);
   }, [currentUser?.name, showToast]);
 
   const handleRemoveToken = useCallback((siteId: string, tokenIndex: number) => {

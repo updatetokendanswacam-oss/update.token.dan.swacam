@@ -115,6 +115,16 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
         } else {
           text += `${icon}${nameDisplay}\n`;
         }
+
+        if (site.tokens && site.tokens.length > 0) {
+          const tokensFormatted = site.tokens
+            .map((t) => t.trim().replace(/^#\s*/, ''))
+            .filter((t) => t.length > 0)
+            .join('\n');
+          if (tokensFormatted) {
+            text += `${tokensFormatted}\n`;
+          }
+        }
       });
 
       text += `\nTO JAKARTA TIMUR 2\n\n`;
@@ -141,6 +151,16 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
           text += `${icon}${meterStr} | ${nameDisplay}\n`;
         } else {
           text += `${icon}${nameDisplay}\n`;
+        }
+
+        if (site.tokens && site.tokens.length > 0) {
+          const tokensFormatted = site.tokens
+            .map((t) => t.trim().replace(/^#\s*/, ''))
+            .filter((t) => t.length > 0)
+            .join('\n');
+          if (tokensFormatted) {
+            text += `${tokensFormatted}\n`;
+          }
         }
       });
 
@@ -185,6 +205,15 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
 
           const phone = site.meterId || '';
           text += `${index + 1}. ${colorIcon}${cleanName}☆${phone}\n`;
+          if (site.tokens && site.tokens.length > 0) {
+            const tokensFormatted = site.tokens
+              .map((t) => t.trim().replace(/^#\s*/, ''))
+              .filter((t) => t.length > 0)
+              .join('\n');
+            if (tokensFormatted) {
+              text += `${tokensFormatted}\n`;
+            }
+          }
         });
         text += '\n';
       });

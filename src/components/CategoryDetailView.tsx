@@ -162,86 +162,84 @@ const SiteItemCard: React.FC<SiteItemCardProps> = React.memo(({
               </div>
             )}
 
-            {/* Token display / Tambah catatan area */}
-            {!isSwacam && (
-              <div className="mt-2">
-                {/* Clean token numbers */}
-                {hasTokens && (
-                  <div className="space-y-1 mb-2">
-                    {site.tokens!.map((t, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between text-xs sm:text-sm font-mono font-semibold text-emerald-700 bg-emerald-50/60 px-2.5 py-1 rounded-lg border border-emerald-100"
+            {/* Token / Catatan display / Tambah catatan area */}
+            <div className="mt-2">
+              {/* Clean token / note numbers */}
+              {hasTokens && (
+                <div className="space-y-1 mb-2">
+                  {site.tokens!.map((t, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between text-xs sm:text-sm font-mono font-semibold text-emerald-700 bg-emerald-50/60 px-2.5 py-1 rounded-lg border border-emerald-100"
+                    >
+                      <span>{t.replace(/^#\s*/, '')}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemoveToken(site.id, idx);
+                        }}
+                        title="Hapus catatan ini"
+                        className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-100/70 transition cursor-pointer"
+                        aria-label="Hapus catatan"
                       >
-                        <span>{t.replace(/^#\s*/, '')}</span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onRemoveToken(site.id, idx);
-                          }}
-                          title="Hapus nomor token ini"
-                          className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-100/70 transition cursor-pointer"
-                          aria-label="Hapus nomor token"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-                {/* "Tambah catatan" button or input form */}
-                {isInputOpen ? (
-                  <form
-                    onSubmit={handleTokenSubmit}
-                    className="flex items-center gap-2 mt-1.5"
+              {/* "Tambah catatan" button or input form */}
+              {isInputOpen ? (
+                <form
+                  onSubmit={handleTokenSubmit}
+                  className="flex items-center gap-2 mt-1.5"
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    value={tokenInputText}
+                    onChange={(e) => setTokenInputText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleTokenSubmit();
+                      }
+                    }}
+                    placeholder="Masukkan catatan atau nomor token..."
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-blue-500 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none shadow-xs"
+                  />
+                  <button
+                    type="submit"
+                    title="Simpan catatan"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1e2238] hover:bg-[#2b304f] text-white text-xs font-bold transition cursor-pointer"
                   >
-                    <input
-                      type="text"
-                      autoFocus
-                      value={tokenInputText}
-                      onChange={(e) => setTokenInputText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleTokenSubmit();
-                        }
-                      }}
-                      placeholder="Masukkan nomor token..."
-                      className="flex-1 px-3 py-1.5 rounded-lg border border-blue-500 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none shadow-xs"
-                    />
-                    <button
-                      type="submit"
-                      title="Simpan nomor token"
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1e2238] hover:bg-[#2b304f] text-white text-xs font-bold transition cursor-pointer"
-                    >
-                      <CornerDownLeft className="w-3.5 h-3.5" />
-                      <span>Return</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsInputOpen(false);
-                        setTokenInputText('');
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium cursor-pointer"
-                    >
-                      Batal
-                    </button>
-                  </form>
-                ) : (
+                    <CornerDownLeft className="w-3.5 h-3.5" />
+                    <span>Return</span>
+                  </button>
                   <button
                     type="button"
-                    onClick={() => setIsInputOpen(true)}
-                    className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-blue-600 transition font-medium cursor-pointer"
+                    onClick={() => {
+                      setIsInputOpen(false);
+                      setTokenInputText('');
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium cursor-pointer"
                   >
-                    <PlusSquare className="w-3.5 h-3.5" />
-                    <span>Tambah catatan</span>
+                    Batal
                   </button>
-                )}
-              </div>
-            )}
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsInputOpen(true)}
+                  className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-blue-600 transition font-medium cursor-pointer"
+                >
+                  <PlusSquare className="w-3.5 h-3.5" />
+                  <span>Tambah catatan</span>
+                </button>
+              )}
+            </div>
 
             {/* Camera / Photos Section (for Swacam & Manual Token) */}
             {showCamera && (
