@@ -311,6 +311,7 @@ export const INITIAL_CATEGORIES: UpdateCategory[] = [
       { id: 't11', meterId: '544205151195', siteId: 'EPE158', siteName: 'JLMENTENGPURNAMACAKUNGEMACRO', section: 'TO JAKARTA TIMUR 1', checked: true, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
       { id: 't12', meterId: '547104989288', siteId: 'EPE162', siteName: 'JLKAMPUNGBARUHALIMEMACRO', section: 'TO JAKARTA TIMUR 1', checked: true, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
       { id: 't13', meterId: '544204835266', siteId: 'JKT640', siteName: 'SMPNGPDKOPI', section: 'TO JAKARTA TIMUR 1', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
+      { id: 't31', meterId: '544205132920', siteId: 'EPE153', siteName: 'JLKAPUK3EMACRO', section: 'TO JAKARTA TIMUR 1', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
 
       // TO JAKARTA TIMUR 2 (17 sites)
       { id: 't14', meterId: '543602512320', siteId: 'EPE066', siteName: 'PASARPONDOKLABUEMACRO', section: 'TO JAKARTA TIMUR 2', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
