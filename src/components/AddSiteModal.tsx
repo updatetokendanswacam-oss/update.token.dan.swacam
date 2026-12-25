@@ -8,6 +8,39 @@ import {
   DatabaseSite,
 } from '../utils/siteDatabaseService';
 
+const DEPOTEL_METER_MAP: Record<string, string> = {
+  'COC143': '541300722052',
+  'EPE078': '547104799792',
+  'EPE100': '544104486916',
+  'EPE105': '544104493058',
+  'EPE107': '547104958661',
+  'EPE119': '544205145232',
+  'EPE121': '544104549801',
+  'EPE122': '541301866778',
+  'EPE130': '547104987172',
+  'EPE149': '544205151888',
+  'EPE158': '544205151195',
+  'EPE162': '547104989288',
+  'JKT640': '544204835266',
+  'EPE066': '543602512320',
+  'EPE101': '547402040765',
+  'EPE104': '547402097726',
+  'EPE108': '543105914221',
+  'EPE111': '514485849567',
+  'EPE118': '547402151453',
+  'EPE123': '547202531409',
+  'EPE124': '547202543826',
+  'EPE125': '547402131207',
+  'EPE127': '547402134366',
+  'EPE132': '547402145270',
+  'EPE133': '547402159954',
+  'EPE134': '547402150841',
+  'EPE135': '547202522340',
+  'EPE141': '547402176096',
+  'EPE156': '547402134118',
+  'JSX938': '547401249697'
+};
+
 interface AddSiteModalProps {
   onClose: () => void;
   onAddSite: (newSite: Omit<SiteItem, 'id'>, targetSection?: 'TO JAKARTA TIMUR 1' | 'TO JAKARTA TIMUR 2') => void;
@@ -59,6 +92,9 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
   useEffect(() => {
     if (masterDatabase.length === 0 || !siteId.trim()) return;
     const normalizedVal = siteId.trim().toUpperCase();
+    if (DEPOTEL_METER_MAP[normalizedVal]) {
+      setMeterId(DEPOTEL_METER_MAP[normalizedVal]);
+    }
     const exactMatch = masterDatabase.find(
       (item) => item.siteId.toUpperCase() === normalizedVal
     );
@@ -67,17 +103,21 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
     }
   }, [masterDatabase]);
 
-  // Update suggestions whenever Site ID is typed; show all matching sites and auto-fill pure Site Name on exact Site ID match without changing meterId
+  // Update suggestions whenever Site ID is typed; show all matching sites and auto-fill pure Site Name on exact Site ID match
   const handleSiteIdChange = (val: string) => {
     setSiteId(val);
     setVisibleCount(INITIAL_VISIBLE_SUGGESTIONS);
+
+    const normalizedVal = val.trim().toUpperCase();
+    if (DEPOTEL_METER_MAP[normalizedVal]) {
+      setMeterId(DEPOTEL_METER_MAP[normalizedVal]);
+    }
 
     if (masterDatabase.length > 0) {
       const results = searchMasterSites(masterDatabase, val);
       setSuggestions(results);
       setShowSuggestions(results.length > 0);
 
-      const normalizedVal = val.trim().toUpperCase();
       if (normalizedVal) {
         const exactMatch = masterDatabase.find(
           (item) => item.siteId.toUpperCase() === normalizedVal
@@ -97,7 +137,9 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
 
     setSiteId(formattedId);
     setSiteName(pureSiteName);
-    // Do NOT modify meterId (No. ID Pelanggan / Meter tetap tidak berubah)
+    if (DEPOTEL_METER_MAP[formattedId]) {
+      setMeterId(DEPOTEL_METER_MAP[formattedId]);
+    }
     setShowSuggestions(false);
   };
 

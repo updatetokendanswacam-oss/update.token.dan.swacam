@@ -53,7 +53,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
     const periodLine = periodInput.trim() || getRealTimeWIBDateString();
 
     if (isTwoSectionToken) {
-      const splitIdx = category.id === 'cat-token-depotel' ? 15 : 9;
+      const splitIdx = category.id === 'cat-token-depotel' ? 13 : 9;
       const percentageVal = totalSites > 0 ? ((checkedSites / totalSites) * 100).toFixed(2).replace('.', ',') : '0,00';
 
       const titleStr = category.title.trim();
@@ -90,7 +90,13 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
         } else if (cleanSiteId) {
           nameDisplay = cleanSiteId;
         }
-        text += `${icon}${nameDisplay}\n`;
+
+        const meterStr = site.meterId && site.meterId.trim() !== '' && site.meterId.trim() !== '-' ? site.meterId.trim() : '';
+        if (meterStr) {
+          text += `${icon}${meterStr} | ${nameDisplay}\n`;
+        } else {
+          text += `${icon}${nameDisplay}\n`;
+        }
       });
 
       text += `\nTO JAKARTA TIMUR 2\n\n`;
@@ -111,7 +117,13 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
         } else if (cleanSiteId) {
           nameDisplay = cleanSiteId;
         }
-        text += `${icon}${nameDisplay}\n`;
+
+        const meterStr = site.meterId && site.meterId.trim() !== '' && site.meterId.trim() !== '-' ? site.meterId.trim() : '';
+        if (meterStr) {
+          text += `${icon}${meterStr} | ${nameDisplay}\n`;
+        } else {
+          text += `${icon}${nameDisplay}\n`;
+        }
       });
 
       return text.trim();
