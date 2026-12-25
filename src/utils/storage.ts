@@ -182,6 +182,7 @@ export function loadCategories(): UpdateCategory[] {
       return INITIAL_CATEGORIES;
     }
     const deletedIds = loadDeletedCategoryIds();
+    deletedIds.delete('cat-token-btsh');
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
       const initial = INITIAL_CATEGORIES.filter((c) => !deletedIds.has(c.id));
@@ -191,18 +192,25 @@ export function loadCategories(): UpdateCategory[] {
     const updated = parsed
       .filter((cat: UpdateCategory) => !deletedIds.has(cat.id))
       .map((cat: UpdateCategory) => {
+        if (cat.id === 'cat-token-btsh') {
+          return INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh') || cat;
+        }
         if (cat.id === 'cat-token-depotel' || cat.title.toLowerCase().includes('swfm')) {
           return { ...cat, allowCamera: true };
         }
         return cat;
       });
 
-    // Ensure new initial categories (like cat-token-btsh) are merged if missing
-    INITIAL_CATEGORIES.forEach((initCat) => {
-      if (!deletedIds.has(initCat.id) && !updated.some((c: UpdateCategory) => c.id === initCat.id)) {
-        updated.unshift(initCat);
+    // Ensure cat-token-btsh is always present and up-to-date at the top
+    const btshTemplate = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh');
+    if (btshTemplate) {
+      const existingIdx = updated.findIndex((c: UpdateCategory) => c.id === 'cat-token-btsh');
+      if (existingIdx !== -1) {
+        updated[existingIdx] = btshTemplate;
+      } else {
+        updated.unshift(btshTemplate);
       }
-    });
+    }
 
     saveCategories(updated);
     return updated;

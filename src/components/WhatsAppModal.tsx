@@ -62,14 +62,14 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
       const jaktim1 = targetSites.filter((_, idx) => idx < 9);
       const jaktim2 = targetSites.filter((_, idx) => idx >= 9);
 
-      let text = `*Jaktim 1*\n\n`;
+      let text = `TO JAKARTA TIMUR 1 :\n\n*Jaktim 1*\n\n`;
       jaktim1.forEach((site) => {
         const icon = site.checked ? '✅' : '❌';
         text += `${icon}${site.siteId}\t${site.siteName}\n`;
       });
 
       if (jaktim2.length > 0) {
-        text += `\n*Jaktim 2*\n\n`;
+        text += `\nTO JAKARTA TIMUR 2 :\n\n*Jaktim 2*\n\n`;
         jaktim2.forEach((site) => {
           const icon = site.checked ? '✅' : '❌';
           text += `${icon}${site.siteId}\t${site.siteName}\n`;
