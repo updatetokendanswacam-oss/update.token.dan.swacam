@@ -196,6 +196,15 @@ export function loadCategories(): UpdateCategory[] {
         }
         return cat;
       });
+
+    // Ensure new initial categories (like cat-token-btsh) are merged if missing
+    INITIAL_CATEGORIES.forEach((initCat) => {
+      if (!deletedIds.has(initCat.id) && !updated.some((c: UpdateCategory) => c.id === initCat.id)) {
+        updated.unshift(initCat);
+      }
+    });
+
+    saveCategories(updated);
     return updated;
   } catch (e) {
     console.error('Error loading categories:', e);
