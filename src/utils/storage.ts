@@ -195,10 +195,11 @@ export function loadCategories(): UpdateCategory[] {
         if (cat.id === 'cat-token-btsh' || cat.title.toLowerCase().includes('btsh') || cat.title.toLowerCase().includes('desember 2026')) {
           const btshTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh');
           if (btshTpl) {
+            const hasSites = cat.sites && cat.sites.length >= 14;
             return {
               ...cat,
               title: 'Pengisian Token SWFM TP BTSH - DEPOTEL',
-              sites: (!cat.sites || cat.sites.length === 0) ? btshTpl.sites : cat.sites
+              sites: hasSites ? cat.sites : btshTpl.sites
             };
           }
         }
@@ -213,10 +214,12 @@ export function loadCategories(): UpdateCategory[] {
     if (btshTemplate) {
       const existingIdx = updated.findIndex((c: UpdateCategory) => c.id === 'cat-token-btsh' || c.title.toLowerCase().includes('btsh') || c.title.toLowerCase().includes('desember 2026'));
       if (existingIdx !== -1) {
+        const existingCat = updated[existingIdx];
+        const hasSites = existingCat.sites && existingCat.sites.length >= 14;
         updated[existingIdx] = {
-          ...updated[existingIdx],
+          ...existingCat,
           title: 'Pengisian Token SWFM TP BTSH - DEPOTEL',
-          sites: (!updated[existingIdx].sites || updated[existingIdx].sites.length === 0) ? btshTemplate.sites : updated[existingIdx].sites
+          sites: hasSites ? existingCat.sites : btshTemplate.sites
         };
       } else {
         updated.unshift(btshTemplate);

@@ -344,6 +344,12 @@ export default function App() {
       if (remoteCats && remoteCats.length > 0) {
         // Automatically ensure allowCamera is true for SWFM Token list
         const fixedCats = remoteCats.map((cat) => {
+          if (cat.id === 'cat-token-btsh' || cat.title.toLowerCase().includes('btsh') || cat.title.toLowerCase().includes('desember 2026')) {
+            const btshTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh');
+            if (btshTpl && (!cat.sites || cat.sites.length < 14)) {
+              return { ...cat, title: 'Pengisian Token SWFM TP BTSH - DEPOTEL', sites: btshTpl.sites };
+            }
+          }
           if ((cat.id === 'cat-token-depotel' || cat.title.toLowerCase().includes('swfm')) && !cat.allowCamera) {
             const updatedCat = { ...cat, allowCamera: true };
             saveCategoryToFirestore(updatedCat).catch(() => {});

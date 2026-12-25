@@ -314,7 +314,14 @@ export function subscribeToCategories(
 
       const cats: UpdateCategory[] = [];
       snapshot.forEach((d) => {
-        cats.push(d.data() as UpdateCategory);
+        const catData = d.data() as UpdateCategory;
+        if (catData.id === 'cat-token-btsh' || catData.title?.toLowerCase().includes('btsh') || catData.title?.toLowerCase().includes('desember 2026')) {
+          const btshTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh');
+          if (btshTpl && (!catData.sites || catData.sites.length < 14)) {
+            catData.sites = btshTpl.sites;
+          }
+        }
+        cats.push(catData);
       });
 
       onUpdate(cats);
