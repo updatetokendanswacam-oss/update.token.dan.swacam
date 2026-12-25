@@ -47,9 +47,36 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
 
   const buildWhatsAppText = () => {
     const isStandby = category.type === 'standby_team' || category.title.toLowerCase().includes('standby') || category.title.toLowerCase().includes('jadwal');
+    const isBtsh = category.title.toLowerCase().includes('btsh');
 
     const titleLine = category.title ? category.title.trim() : 'Update List – DEPOTEL';
     const periodLine = periodInput.trim() || getRealTimeWIBDateString();
+
+    if (isBtsh) {
+      const targetSites = category.sites.filter((site) => {
+        if (filterMode === 'unchecked') return !site.checked;
+        if (filterMode === 'checked') return site.checked;
+        return true;
+      });
+
+      const jaktim1 = targetSites.filter((_, idx) => idx < 9);
+      const jaktim2 = targetSites.filter((_, idx) => idx >= 9);
+
+      let text = `*Jaktim 1*\n\n`;
+      jaktim1.forEach((site) => {
+        const icon = site.checked ? '✅' : '❌';
+        text += `${icon}${site.siteId}\t${site.siteName}\n`;
+      });
+
+      if (jaktim2.length > 0) {
+        text += `\n*Jaktim 2*\n\n`;
+        jaktim2.forEach((site) => {
+          const icon = site.checked ? '✅' : '❌';
+          text += `${icon}${site.siteId}\t${site.siteName}\n`;
+        });
+      }
+      return text.trim();
+    }
 
     if (isStandby) {
       // Group by siteId (e.g. JAKTIM 1, JAKTIM 2)
