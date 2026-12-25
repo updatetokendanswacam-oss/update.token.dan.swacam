@@ -143,7 +143,7 @@ export const INITIAL_USERS: User[] = [
 export const INITIAL_CATEGORIES: UpdateCategory[] = [
   {
     id: 'cat-token-btsh',
-    title: 'Pengisian Token Listrik Manual - DEPOTEL Bulan Desember 2026',
+    title: 'Pengisian Token SWFM TP BTSH - DEPOTEL Bulan Desember 2026',
     period: 'Bulan Desember 2026',
     type: 'token',
     allowCamera: true,
