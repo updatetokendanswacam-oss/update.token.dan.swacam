@@ -143,13 +143,13 @@ export const INITIAL_USERS: User[] = [
 export const INITIAL_CATEGORIES: UpdateCategory[] = [
   {
     id: 'cat-token-btsh',
-    title: 'Pengisian Token SWFM TP BTSH - DEPOTEL',
-    period: 'Bulan Oktober 2026',
+    title: 'Pengisian Token Listrik Manual - DEPOTEL Bulan Desember 2026',
+    period: 'Bulan Desember 2026',
     type: 'token',
     allowCamera: true,
     allowTokenInput: true,
     sites: [
-      // Jaktim 1
+      // Jaktim 1 (9 sites)
       { id: 'btsh-1', meterId: '541300853217', siteId: 'JTX006', siteName: 'PERMANENCMBTCIPINANGBUNDERBTSH', checked: true, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
       { id: 'btsh-2', meterId: '544203861556', siteId: 'JTX017', siteName: 'DRSUMARNO2BTSH', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
       { id: 'btsh-3', meterId: '544204059954', siteId: 'JTX024', siteName: 'PENGGILINGANELOKBTSH', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
@@ -160,13 +160,12 @@ export const INITIAL_CATEGORIES: UpdateCategory[] = [
       { id: 'btsh-8', meterId: '541301045422', siteId: 'JTX270', siteName: 'KEBEMBEMPULOGADUNGBTSH', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
       { id: 'btsh-9', meterId: '541301056789', siteId: 'JTX376', siteName: 'KAYUPUTIHPACUANKUDABTSH', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
 
-      // Jaktim 2
+      // Jaktim 2 (5 sites)
       { id: 'btsh-10', meterId: '547402150841', siteId: 'JSA035', siteName: 'GRENINTANRESIDENCEBTSH', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
       { id: 'btsh-11', meterId: '547402159954', siteId: 'JSA043', siteName: 'RELOCCILANDAKBTSH', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
       { id: 'btsh-12', meterId: '541300722052', siteId: 'JSX507', siteName: 'SOUTHQUATERWESTBTSH', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
-      { id: 'btsh-13', meterId: '547401249697', siteId: 'JSX938', siteName: 'PANGADEGANTIMUR3', checked: true, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
-      { id: 'btsh-14', meterId: '544204835266', siteId: 'JTX412', siteName: 'CIBUBURRAYABTSH', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
-      { id: 'btsh-15', meterId: '544104549801', siteId: 'JTX497', siteName: 'JLGORDACIPAYUNG', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
+      { id: 'btsh-13', meterId: '544204835266', siteId: 'JTX412', siteName: 'CIBUBURRAYABTSH', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
+      { id: 'btsh-14', meterId: '544104549801', siteId: 'JTX497', siteName: 'JLGORDACIPAYUNG', checked: false, tokens: [], updatedAt: new Date().toISOString(), updatedBy: 'Petugas' },
     ]
   },
   {
