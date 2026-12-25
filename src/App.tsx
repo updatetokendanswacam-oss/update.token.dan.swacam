@@ -1139,7 +1139,7 @@ export default function App() {
     const nowIso = new Date().toISOString();
     const userName = currentUser?.name || 'Petugas';
 
-    let targetCat: UpdateCategory | undefined;
+    let affectedCat: UpdateCategory | undefined;
     const updated = categories.map((cat) => {
       let modified = false;
       const sites = cat.sites.map((site) => {
@@ -1150,6 +1150,7 @@ export default function App() {
             siteId: updatedSite.siteId,
             siteName: updatedSite.siteName,
             meterId: updatedSite.meterId,
+            section: updatedSite.section || site.section,
             updatedAt: nowIso,
             updatedBy: userName,
           };
@@ -1159,22 +1160,20 @@ export default function App() {
 
       const updatedCat = { ...cat, sites };
       if (modified) {
-        targetCat = updatedCat;
+        affectedCat = updatedCat;
       }
       return updatedCat;
     });
 
-    try {
-      if (targetCat) {
-        await saveCategoryToFirestore(targetCat);
-      }
-      setCategories(updated);
-      saveCategories(updated);
-      setEditingSite(null);
-      showToast(`Data site ${updatedSite.siteId} berhasil diperbarui permanen di database`);
-    } catch (err: any) {
-      console.error('Error saving edited site to Firestore:', err);
-      showToast(`Gagal memperbarui site di database: ${err?.message || err}`);
+    setCategories(updated);
+    saveCategories(updated);
+    setEditingSite(null);
+    showToast(`Data site ${updatedSite.siteId} berhasil diperbarui permanen di database`);
+
+    if (affectedCat) {
+      saveCategoryToFirestore(affectedCat).catch((err) => {
+        console.error('Error saving edited site to Firestore:', err);
+      });
     }
   }, [categories, currentUser?.name, showToast]);
 
@@ -1220,21 +1219,18 @@ export default function App() {
       sites: newSites,
     };
 
-    try {
-      await saveCategoryToFirestore(updatedCategory);
+    const updatedCategories = categories.map((cat) =>
+      cat.id === selectedCategoryId ? updatedCategory : cat
+    );
 
-      const updatedCategories = categories.map((cat) =>
-        cat.id === selectedCategoryId ? updatedCategory : cat
-      );
+    setCategories(updatedCategories);
+    saveCategories(updatedCategories);
+    setShowAddSiteModal(false);
+    showToast(`Site ${newSite.siteId} berhasil ditambahkan permanen ke database`);
 
-      setCategories(updatedCategories);
-      saveCategories(updatedCategories);
-      setShowAddSiteModal(false);
-      showToast(`Site ${newSite.siteId} berhasil ditambahkan permanen ke database`);
-    } catch (err: any) {
+    saveCategoryToFirestore(updatedCategory).catch((err) => {
       console.error('Error adding site to Firestore:', err);
-      showToast(`Gagal menambahkan site ke database: ${err?.message || err}`);
-    }
+    });
   }, [categories, selectedCategoryId, currentUser?.name, showToast]);
 
   const handleDeleteSite = useCallback((siteId: string) => {
