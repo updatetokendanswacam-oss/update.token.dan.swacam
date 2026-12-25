@@ -53,31 +53,35 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
     const periodLine = periodInput.trim() || getRealTimeWIBDateString();
 
     if (isBtsh) {
-      const targetSites = category.sites.filter((site) => {
+      const percentageVal = totalSites > 0 ? ((checkedSites / totalSites) * 100).toFixed(2).replace('.', ',') : '0,00';
+
+      let text = `Pengisian Token SWFM TP BTSH - DEPOTEL\nJumlah Tiket Site : ${totalSites} Site\n✅ Sudah Tercentang : ${checkedSites} Site\n❌ Belum Tercentang: ${uncheckedSites} Site\n📊 Submitted: ${percentageVal}%\n=====================================\n\nTO JAKARTA TIMUR 1\n\n`;
+
+      const allSites = category.sites;
+      const list1 = allSites.slice(0, 9).filter((site) => {
         if (filterMode === 'unchecked') return !site.checked;
         if (filterMode === 'checked') return site.checked;
         return true;
       });
 
-      const jaktim1 = targetSites.filter((_, idx) => idx < 9);
-      const jaktim2 = targetSites.filter((_, idx) => idx >= 9);
+      const list2 = allSites.slice(9).filter((site) => {
+        if (filterMode === 'unchecked') return !site.checked;
+        if (filterMode === 'checked') return site.checked;
+        return true;
+      });
 
-      const percentageVal = totalSites > 0 ? ((checkedSites / totalSites) * 100).toFixed(2).replace('.', ',') : '0,00';
-
-      let text = `${category.title}\nJumlah Tiket Site : ${totalSites} Site\n✅ Sudah Tercentang : ${checkedSites} Site\n❌ Belum Tercentang: ${uncheckedSites} Site\n📊 Submitted: ${percentageVal}%\n\n=====================================\n\nTO JAKARTA TIMUR 1\n\n`;
-
-      jaktim1.forEach((site) => {
+      list1.forEach((site) => {
         const icon = site.checked ? '✅' : '❌';
         text += `${icon}${site.siteId}\t${site.siteName}\n`;
       });
 
-      if (jaktim2.length > 0) {
-        text += `\nTO JAKARTA TIMUR 2\n\n`;
-        jaktim2.forEach((site) => {
-          const icon = site.checked ? '✅' : '❌';
-          text += `${icon}${site.siteId}\t${site.siteName}\n`;
-        });
-      }
+      text += `\nTO JAKARTA TIMUR 2\n\n`;
+
+      list2.forEach((site) => {
+        const icon = site.checked ? '✅' : '❌';
+        text += `${icon}${site.siteId}\t${site.siteName}\n`;
+      });
+
       return text.trim();
     }
 
