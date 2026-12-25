@@ -192,8 +192,15 @@ export function loadCategories(): UpdateCategory[] {
     const updated = parsed
       .filter((cat: UpdateCategory) => !deletedIds.has(cat.id))
       .map((cat: UpdateCategory) => {
-        if (cat.id === 'cat-token-btsh') {
-          return INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh') || cat;
+        if (cat.id === 'cat-token-btsh' || cat.title.toLowerCase().includes('btsh') || cat.title.toLowerCase().includes('desember 2026')) {
+          const btshTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh');
+          if (btshTpl) {
+            return {
+              ...cat,
+              title: 'Pengisian Token SWFM TP BTSH - DEPOTEL',
+              sites: (!cat.sites || cat.sites.length === 0) ? btshTpl.sites : cat.sites
+            };
+          }
         }
         if (cat.id === 'cat-token-depotel' || cat.title.toLowerCase().includes('swfm')) {
           return { ...cat, allowCamera: true };
@@ -204,9 +211,13 @@ export function loadCategories(): UpdateCategory[] {
     // Ensure cat-token-btsh is always present and up-to-date at the top
     const btshTemplate = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh');
     if (btshTemplate) {
-      const existingIdx = updated.findIndex((c: UpdateCategory) => c.id === 'cat-token-btsh');
+      const existingIdx = updated.findIndex((c: UpdateCategory) => c.id === 'cat-token-btsh' || c.title.toLowerCase().includes('btsh') || c.title.toLowerCase().includes('desember 2026'));
       if (existingIdx !== -1) {
-        updated[existingIdx] = btshTemplate;
+        updated[existingIdx] = {
+          ...updated[existingIdx],
+          title: 'Pengisian Token SWFM TP BTSH - DEPOTEL',
+          sites: (!updated[existingIdx].sites || updated[existingIdx].sites.length === 0) ? btshTemplate.sites : updated[existingIdx].sites
+        };
       } else {
         updated.unshift(btshTemplate);
       }
