@@ -10,7 +10,8 @@ import {
 
 interface AddSiteModalProps {
   onClose: () => void;
-  onAddSite: (newSite: Omit<SiteItem, 'id'>) => void;
+  onAddSite: (newSite: Omit<SiteItem, 'id'>, targetSection?: 'TO JAKARTA TIMUR 1' | 'TO JAKARTA TIMUR 2') => void;
+  isTwoSection?: boolean;
 }
 
 const INITIAL_VISIBLE_SUGGESTIONS = 80;
@@ -19,10 +20,12 @@ const LOAD_MORE_STEP = 80;
 export const AddSiteModal: React.FC<AddSiteModalProps> = ({
   onClose,
   onAddSite,
+  isTwoSection = false,
 }) => {
   const [meterId, setMeterId] = useState('');
   const [siteId, setSiteId] = useState('');
   const [siteName, setSiteName] = useState('');
+  const [targetSection, setTargetSection] = useState<'TO JAKARTA TIMUR 1' | 'TO JAKARTA TIMUR 2'>('TO JAKARTA TIMUR 1');
   const [errorMessage, setErrorMessage] = useState('');
 
   const [masterDatabase, setMasterDatabase] = useState<DatabaseSite[]>([]);
@@ -140,7 +143,7 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
       checked: false,
       tokens: [],
       photos: [],
-    });
+    }, isTwoSection ? targetSection : undefined);
     onClose();
   };
 
@@ -279,6 +282,38 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({
               </div>
             )}
           </div>
+
+          {isTwoSection && (
+            <div>
+              <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                Pilih Bagian TO (Section)
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTargetSection('TO JAKARTA TIMUR 1')}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                    targetSection === 'TO JAKARTA TIMUR 1'
+                      ? 'bg-[#1e2238] text-white border-[#1e2238] shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  TO JAKARTA TIMUR 1
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTargetSection('TO JAKARTA TIMUR 2')}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                    targetSection === 'TO JAKARTA TIMUR 2'
+                      ? 'bg-[#1e2238] text-white border-[#1e2238] shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  TO JAKARTA TIMUR 2
+                </button>
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">

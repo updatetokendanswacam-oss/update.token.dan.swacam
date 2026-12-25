@@ -47,24 +47,28 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
 
   const buildWhatsAppText = () => {
     const isStandby = category.type === 'standby_team' || category.title.toLowerCase().includes('standby') || category.title.toLowerCase().includes('jadwal');
-    const isBtsh = category.title.toLowerCase().includes('btsh');
+    const isTwoSectionToken = category.id === 'cat-token-btsh' || category.id === 'cat-token-depotel' || category.title.toLowerCase().includes('btsh') || category.title.toLowerCase().includes('swfm');
 
     const titleLine = category.title ? category.title.trim() : 'Update List – DEPOTEL';
     const periodLine = periodInput.trim() || getRealTimeWIBDateString();
 
-    if (isBtsh) {
+    if (isTwoSectionToken) {
+      const splitIdx = category.id === 'cat-token-depotel' ? 15 : 9;
       const percentageVal = totalSites > 0 ? ((checkedSites / totalSites) * 100).toFixed(2).replace('.', ',') : '0,00';
 
-      let text = `Pengisian Token SWFM TP BTSH - DEPOTEL\nJumlah Tiket Site : ${totalSites} Site\n✅ Sudah Tercentang : ${checkedSites} Site\n❌ Belum Tercentang: ${uncheckedSites} Site\n📊 Submitted: ${percentageVal}%\n=====================================\n\nTO JAKARTA TIMUR 1\n\n`;
+      const titleStr = category.title.trim();
+      const periodStr = category.period ? category.period.trim() : 'Bulan Desember 2026';
+
+      let text = `${titleStr}\n${periodStr}\nJumlah Tiket Site : ${totalSites} Site\n✅ Sudah Tercentang : ${checkedSites} Site\n❌ Belum Tercentang : ${uncheckedSites} Site\n📊 Submitted : ${percentageVal}%\n=================================\n\nTO JAKARTA TIMUR 1\n\n`;
 
       const allSites = category.sites;
-      const list1 = allSites.slice(0, 9).filter((site) => {
+      const list1 = allSites.slice(0, splitIdx).filter((site) => {
         if (filterMode === 'unchecked') return !site.checked;
         if (filterMode === 'checked') return site.checked;
         return true;
       });
 
-      const list2 = allSites.slice(9).filter((site) => {
+      const list2 = allSites.slice(splitIdx).filter((site) => {
         if (filterMode === 'unchecked') return !site.checked;
         if (filterMode === 'checked') return site.checked;
         return true;

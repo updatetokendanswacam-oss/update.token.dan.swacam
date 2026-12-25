@@ -1336,7 +1336,7 @@ export default function App() {
     }
   }, [categories, currentUser?.name, showToast]);
 
-  const handleAddSite = useCallback(async (siteData: { meterId: string; siteId: string; siteName: string }) => {
+  const handleAddSite = useCallback(async (siteData: { meterId: string; siteId: string; siteName: string }, targetSection?: 'TO JAKARTA TIMUR 1' | 'TO JAKARTA TIMUR 2') => {
     const newSite: SiteItem = {
       id: `site-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       meterId: siteData.meterId,
@@ -1355,9 +1355,23 @@ export default function App() {
       return;
     }
 
+    const isTwoSection = targetCategory.id === 'cat-token-btsh' || targetCategory.id === 'cat-token-depotel';
+    let newSites = [...targetCategory.sites];
+
+    if (isTwoSection) {
+      const splitIdx = targetCategory.id === 'cat-token-depotel' ? 15 : 9;
+      if (targetSection === 'TO JAKARTA TIMUR 1') {
+        newSites.splice(splitIdx, 0, newSite);
+      } else {
+        newSites.push(newSite);
+      }
+    } else {
+      newSites.push(newSite);
+    }
+
     const updatedCategory: UpdateCategory = {
       ...targetCategory,
-      sites: [...targetCategory.sites, newSite],
+      sites: newSites,
     };
 
     try {
@@ -2089,6 +2103,7 @@ export default function App() {
 
           {showAddSiteModal && (
             <AddSiteModal
+              isTwoSection={currentCategory?.id === 'cat-token-btsh' || currentCategory?.id === 'cat-token-depotel'}
               onClose={() => setShowAddSiteModal(false)}
               onAddSite={handleAddSite}
             />

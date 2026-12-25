@@ -935,10 +935,11 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = React.memo(
       <div className="space-y-3">
         {visibleSites.length > 0 ? (
           <>
-            {category.title.toLowerCase().includes('btsh') || category.title.toLowerCase().includes('desember 2026') ? (
+            {category.id === 'cat-token-btsh' || category.id === 'cat-token-depotel' || category.title.toLowerCase().includes('btsh') || category.title.toLowerCase().includes('swfm') ? (
               (() => {
-                const jaktim1 = visibleSites.filter((_, idx) => idx < 9);
-                const jaktim2 = visibleSites.filter((_, idx) => idx >= 9);
+                const splitIdx = category.id === 'cat-token-depotel' ? 15 : 9;
+                const jaktim1 = visibleSites.filter(site => category.sites.indexOf(site) < splitIdx);
+                const jaktim2 = visibleSites.filter(site => category.sites.indexOf(site) >= splitIdx);
                 return (
                   <>
                     <div className="py-2.5 px-4 bg-[#1e2238] text-white font-black text-xs sm:text-sm rounded-xl tracking-wider uppercase shadow-xs flex items-center justify-between">
