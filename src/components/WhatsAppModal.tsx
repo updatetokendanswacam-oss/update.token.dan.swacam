@@ -76,14 +76,42 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
 
       list1.forEach((site) => {
         const icon = site.checked ? '✅' : '❌';
-        text += `${icon}${site.siteId}\t${site.siteName}\n`;
+        const cleanSiteName = site.siteName ? site.siteName.trim() : '';
+        const cleanSiteId = site.siteId ? site.siteId.trim().toUpperCase() : '';
+        let nameDisplay = '-';
+        if (cleanSiteId && cleanSiteName) {
+          if (cleanSiteName.toUpperCase().startsWith(cleanSiteId) || cleanSiteName.toUpperCase().includes(cleanSiteId)) {
+            nameDisplay = cleanSiteName;
+          } else {
+            nameDisplay = `${cleanSiteId}_${cleanSiteName}`;
+          }
+        } else if (cleanSiteName) {
+          nameDisplay = cleanSiteName;
+        } else if (cleanSiteId) {
+          nameDisplay = cleanSiteId;
+        }
+        text += `${icon}${nameDisplay}\n`;
       });
 
       text += `\nTO JAKARTA TIMUR 2\n\n`;
 
       list2.forEach((site) => {
         const icon = site.checked ? '✅' : '❌';
-        text += `${icon}${site.siteId}\t${site.siteName}\n`;
+        const cleanSiteName = site.siteName ? site.siteName.trim() : '';
+        const cleanSiteId = site.siteId ? site.siteId.trim().toUpperCase() : '';
+        let nameDisplay = '-';
+        if (cleanSiteId && cleanSiteName) {
+          if (cleanSiteName.toUpperCase().startsWith(cleanSiteId) || cleanSiteName.toUpperCase().includes(cleanSiteId)) {
+            nameDisplay = cleanSiteName;
+          } else {
+            nameDisplay = `${cleanSiteId}_${cleanSiteName}`;
+          }
+        } else if (cleanSiteName) {
+          nameDisplay = cleanSiteName;
+        } else if (cleanSiteId) {
+          nameDisplay = cleanSiteId;
+        }
+        text += `${icon}${nameDisplay}\n`;
       });
 
       return text.trim();
