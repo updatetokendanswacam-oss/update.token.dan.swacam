@@ -63,7 +63,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   const [customTypeName, setCustomTypeName] = useState('');
   const [allowCamera, setAllowCamera] = useState(false);
   const [allowTokenInput, setAllowTokenInput] = useState(true);
-  const [templateSource, setTemplateSource] = useState<'token_31' | 'swacam_22' | 'manual_6' | 'neteco_48' | 'neteco_naru' | 'standby_team_6'>('token_31');
+  const [templateSource, setTemplateSource] = useState<'token_31' | 'swacam_22' | 'manual_6' | 'neteco_48' | 'neteco_naru' | 'standby_team_6' | 'btsh_15'>('btsh_15');
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -81,7 +81,9 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
     // Select source category template to copy site list from
     let sourceCategory: UpdateCategory | undefined;
 
-    if (templateSource === 'swacam_22') {
+    if (templateSource === 'btsh_15') {
+      sourceCategory = existingCategories.find((c) => c.id === 'cat-token-btsh' || c.title.toLowerCase().includes('btsh')) || INITIAL_CATEGORIES.find((c) => c.id === 'cat-token-btsh');
+    } else if (templateSource === 'swacam_22') {
       sourceCategory = existingCategories.find((c) => c.type === 'swacam') || INITIAL_CATEGORIES.find((c) => c.type === 'swacam');
     } else if (templateSource === 'manual_6') {
       sourceCategory = existingCategories.find((c) => c.type === 'token_manual') || INITIAL_CATEGORIES.find((c) => c.type === 'token_manual');
@@ -222,6 +224,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
               onChange={(e) => setTemplateSource(e.target.value as any)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-600 transition bg-white font-medium"
             >
+              <option value="btsh_15">Pengisian Token SWFM TP BTSH - DEPOTEL (15 Site)</option>
               <option value="neteco_48">List NETECO UNMON Eastern JABO (48 Site)</option>
               <option value="neteco_naru">NETECO UNMONITOR POI NARU 2026</option>
               <option value="token_31">Pengisian Token Listrik SWFM – DEPOTEL (31 Site)</option>
@@ -320,6 +323,13 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
                       setTemplateSource('neteco_48');
                       setPeriod(getRealTimeWIBDateString());
                       if (!title) setTitle('List NETECO UNMON Eastern JABO');
+                    } else if (val === 'btsh_type') {
+                      setType('token');
+                      setIsCustomMode(false);
+                      setAllowCamera(true);
+                      setAllowTokenInput(true);
+                      setTemplateSource('btsh_15');
+                      if (!title) setTitle('Pengisian Token SWFM TP BTSH - DEPOTEL');
                     } else if (val === 'token') {
                       setAllowCamera(false);
                       setAllowTokenInput(true);
@@ -340,6 +350,7 @@ export const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-blue-600 transition bg-white font-medium"
                 >
+                  <option value="btsh_type">+ Pengisian Token SWFM TP BTSH - DEPOTEL (15 Site)</option>
                   <option value="neteco_unmon">+ List NETECO UNMON Eastern JABO (48 Site)</option>
                   <option value="token">+ Token Listrik (Hanya No. Token)</option>
                   <option value="token_manual">+ Token Listrik Manual (No. Token & Kamera Dokumentasi)</option>
