@@ -386,6 +386,7 @@ export async function saveCategoryToFirestore(category: UpdateCategory): Promise
     meterId: s.meterId || '',
     siteId: s.siteId || '',
     siteName: s.siteName || '',
+    section: s.section || undefined,
     checked: Boolean(s.checked),
     checkedBy: s.checked ? (s.checkedBy || s.updatedBy || '') : '',
     statusColor: s.statusColor || undefined,

@@ -937,9 +937,9 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = React.memo(
           <>
             {category.id === 'cat-token-btsh' || category.id === 'cat-token-depotel' || category.title.toLowerCase().includes('btsh') || category.title.toLowerCase().includes('swfm') ? (
               (() => {
-                const splitIdx = category.id === 'cat-token-depotel' ? 13 : 9;
-                const jaktim1 = visibleSites.filter(site => site.section ? site.section === 'TO JAKARTA TIMUR 1' : category.sites.indexOf(site) < splitIdx);
-                const jaktim2 = visibleSites.filter(site => site.section ? site.section === 'TO JAKARTA TIMUR 2' : category.sites.indexOf(site) >= splitIdx);
+                const splitIdx = category.id === 'cat-token-depotel' ? 14 : 9;
+                const jaktim1 = visibleSites.filter(site => (site.section ? site.section === 'TO JAKARTA TIMUR 1' : category.sites.indexOf(site) < splitIdx));
+                const jaktim2 = visibleSites.filter(site => (site.section ? site.section === 'TO JAKARTA TIMUR 2' : category.sites.indexOf(site) >= splitIdx));
                 return (
                   <>
                     <div className="py-2.5 px-4 bg-[#1e2238] text-white font-black text-xs sm:text-sm rounded-xl tracking-wider uppercase shadow-xs flex items-center justify-between">
