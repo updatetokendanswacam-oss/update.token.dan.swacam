@@ -195,7 +195,7 @@ export function loadCategories(): UpdateCategory[] {
         if (cat.id === 'cat-token-btsh' || cat.title.toLowerCase().includes('btsh') || cat.title.toLowerCase().includes('desember 2026')) {
           const btshTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh');
           if (btshTpl) {
-            const hasSites = cat.sites && cat.sites.length >= 14;
+            const hasSites = cat.sites && cat.sites.length > 0;
             return {
               ...cat,
               title: 'Pengisian Token SWFM TP BTSH - DEPOTEL',
@@ -206,11 +206,11 @@ export function loadCategories(): UpdateCategory[] {
         if (cat.id === 'cat-token-depotel' || cat.title.toLowerCase().includes('swfm')) {
           const depotelTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-depotel');
           if (depotelTpl) {
-            const hasAllSites = cat.sites && cat.sites.length >= 31 && cat.sites.some(s => s.siteId === 'EPE153');
+            const hasSites = cat.sites && cat.sites.length > 0;
             return {
               ...cat,
               allowCamera: true,
-              sites: hasAllSites ? cat.sites : depotelTpl.sites
+              sites: hasSites ? cat.sites : depotelTpl.sites
             };
           }
           return { ...cat, allowCamera: true };
@@ -224,7 +224,7 @@ export function loadCategories(): UpdateCategory[] {
       const existingIdx = updated.findIndex((c: UpdateCategory) => c.id === 'cat-token-btsh' || c.title.toLowerCase().includes('btsh') || c.title.toLowerCase().includes('desember 2026'));
       if (existingIdx !== -1) {
         const existingCat = updated[existingIdx];
-        const hasSites = existingCat.sites && existingCat.sites.length >= 14;
+        const hasSites = existingCat.sites && existingCat.sites.length > 0;
         updated[existingIdx] = {
           ...existingCat,
           title: 'Pengisian Token SWFM TP BTSH - DEPOTEL',
@@ -241,10 +241,10 @@ export function loadCategories(): UpdateCategory[] {
       const depotelIdx = updated.findIndex((c: UpdateCategory) => c.id === 'cat-token-depotel' || c.title.toLowerCase().includes('swfm'));
       if (depotelIdx !== -1) {
         const existingCat = updated[depotelIdx];
-        const hasAllSites = existingCat.sites && existingCat.sites.length >= 31 && existingCat.sites.some(s => s.siteId === 'EPE153');
+        const hasSites = existingCat.sites && existingCat.sites.length > 0;
         updated[depotelIdx] = {
           ...existingCat,
-          sites: hasAllSites ? existingCat.sites : depotelTemplate.sites
+          sites: hasSites ? existingCat.sites : depotelTemplate.sites
         };
       } else {
         updated.push(depotelTemplate);

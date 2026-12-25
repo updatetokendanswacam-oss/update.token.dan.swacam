@@ -317,13 +317,13 @@ export function subscribeToCategories(
         const catData = d.data() as UpdateCategory;
         if (catData.id === 'cat-token-btsh' || catData.title?.toLowerCase().includes('btsh') || catData.title?.toLowerCase().includes('desember 2026')) {
           const btshTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-btsh');
-          if (btshTpl && (!catData.sites || catData.sites.length < 14)) {
+          if (btshTpl && (!catData.sites || catData.sites.length === 0)) {
             catData.sites = btshTpl.sites;
           }
         }
         if (catData.id === 'cat-token-depotel' || catData.title?.toLowerCase().includes('swfm')) {
           const depotelTpl = INITIAL_CATEGORIES.find(c => c.id === 'cat-token-depotel');
-          if (depotelTpl && (!catData.sites || catData.sites.length < 31 || !catData.sites.some(s => s.siteId === 'EPE153'))) {
+          if (depotelTpl && (!catData.sites || catData.sites.length === 0)) {
             catData.sites = depotelTpl.sites;
           }
         }
