@@ -935,24 +935,84 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = React.memo(
       <div className="space-y-3">
         {visibleSites.length > 0 ? (
           <>
-            {visibleSites.map((site) => (
-              <SiteItemCard
-                key={site.id}
-                site={site}
-                isAdmin={isAdmin}
-                isSwacam={isSwacam}
-                isStandbyTeam={isStandbyTeam}
-                showCamera={category.allowCamera}
-                onToggleCheck={onToggleCheck}
-                onEditSite={onEditSite}
-                onDeleteSite={onDeleteSite}
-                onAddToken={onAddToken}
-                onRemoveToken={onRemoveToken}
-                onOpenCamera={onOpenCamera}
-                onViewPhoto={onViewPhoto}
-                onUpdateStatusColor={onUpdateStatusColor}
-              />
-            ))}
+            {category.title.toLowerCase().includes('btsh') || category.title.toLowerCase().includes('desember 2026') ? (
+              (() => {
+                const jaktim1 = visibleSites.filter((_, idx) => idx < 9);
+                const jaktim2 = visibleSites.filter((_, idx) => idx >= 9);
+                return (
+                  <>
+                    <div className="py-2.5 px-4 bg-[#1e2238] text-white font-black text-xs sm:text-sm rounded-xl tracking-wider uppercase shadow-xs flex items-center justify-between">
+                      <span>TO JAKARTA TIMUR 1</span>
+                      <span className="text-xs font-normal text-slate-300">({jaktim1.length} Site)</span>
+                    </div>
+                    {jaktim1.map((site) => (
+                      <SiteItemCard
+                        key={site.id}
+                        site={site}
+                        isAdmin={isAdmin}
+                        isSwacam={isSwacam}
+                        isStandbyTeam={isStandbyTeam}
+                        showCamera={category.allowCamera}
+                        onToggleCheck={onToggleCheck}
+                        onEditSite={onEditSite}
+                        onDeleteSite={onDeleteSite}
+                        onAddToken={onAddToken}
+                        onRemoveToken={onRemoveToken}
+                        onOpenCamera={onOpenCamera}
+                        onViewPhoto={onViewPhoto}
+                        onUpdateStatusColor={onUpdateStatusColor}
+                      />
+                    ))}
+
+                    {jaktim2.length > 0 && (
+                      <>
+                        <div className="mt-5 py-2.5 px-4 bg-[#1e2238] text-white font-black text-xs sm:text-sm rounded-xl tracking-wider uppercase shadow-xs flex items-center justify-between">
+                          <span>TO JAKARTA TIMUR 2</span>
+                          <span className="text-xs font-normal text-slate-300">({jaktim2.length} Site)</span>
+                        </div>
+                        {jaktim2.map((site) => (
+                          <SiteItemCard
+                            key={site.id}
+                            site={site}
+                            isAdmin={isAdmin}
+                            isSwacam={isSwacam}
+                            isStandbyTeam={isStandbyTeam}
+                            showCamera={category.allowCamera}
+                            onToggleCheck={onToggleCheck}
+                            onEditSite={onEditSite}
+                            onDeleteSite={onDeleteSite}
+                            onAddToken={onAddToken}
+                            onRemoveToken={onRemoveToken}
+                            onOpenCamera={onOpenCamera}
+                            onViewPhoto={onViewPhoto}
+                            onUpdateStatusColor={onUpdateStatusColor}
+                          />
+                        ))}
+                      </>
+                    )}
+                  </>
+                );
+              })()
+            ) : (
+              visibleSites.map((site) => (
+                <SiteItemCard
+                  key={site.id}
+                  site={site}
+                  isAdmin={isAdmin}
+                  isSwacam={isSwacam}
+                  isStandbyTeam={isStandbyTeam}
+                  showCamera={category.allowCamera}
+                  onToggleCheck={onToggleCheck}
+                  onEditSite={onEditSite}
+                  onDeleteSite={onDeleteSite}
+                  onAddToken={onAddToken}
+                  onRemoveToken={onRemoveToken}
+                  onOpenCamera={onOpenCamera}
+                  onViewPhoto={onViewPhoto}
+                  onUpdateStatusColor={onUpdateStatusColor}
+                />
+              ))
+            )}
 
             {/* Progressive Loading Controls */}
             {hasMore && (
